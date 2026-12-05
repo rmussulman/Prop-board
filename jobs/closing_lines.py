@@ -15,9 +15,10 @@ import urllib.request
 
 API = "https://api.the-odds-api.com/v4"
 BOOKS = "fanduel,draftkings,williamhill_us,betmgm,fanatics,espnbet,betrivers,hardrockbet"
+# Each market costs 1 credit per game per save. Kept short while on the free plan (500 credits a month).
+# After upgrading, add "player_threes" and "player_points_rebounds_assists" back here.
 SPORTS = {
-    "basketball_nba": ["h2h", "player_points", "player_rebounds", "player_assists",
-                       "player_threes", "player_points_rebounds_assists"],
+    "basketball_nba": ["h2h", "player_points", "player_rebounds", "player_assists"],
 }
 WINDOW_MIN = int(os.environ.get("WINDOW_MIN", "25"))
 OUT = pathlib.Path(os.environ.get("DATA_DIR", "data/closing"))
@@ -40,6 +41,17 @@ def get(path, **params):
 
 def iso(t):
     return t.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def already_closing(path, commence):
+    """True when a save exists that was taken within 30 minutes of tip-off."""
+    try:
+        snap = json.loads(path.read_text())
+        start = dt.datetime.fromisoformat(commence.replace("Z", "+00:00"))
+        taken = dt.datetime.fromisoformat(snap["captured"].replace("Z", "+00:00"))
+        return start - taken <= dt.timedelta(minutes=30)
+    except (OSError, ValueError, KeyError):
+        return False
 
 
 def compact(ev):
@@ -70,6 +82,9 @@ def main():
     for sport, markets in SPORTS.items():
         events, _ = get(f"/sports/{sport}/events", commenceTimeFrom=iso(now), commenceTimeTo=iso(soon))
         for ev in events or []:
+            path = OUT / f"{ev['id']}.json"
+            if already_closing(path, ev["commence_time"]):
+                continue  # saved once already in the last half hour before tip-off; save credits
             odds, left = get(f"/sports/{sport}/events/{ev['id']}/odds", bookmakers=BOOKS,
                              markets=",".join(markets), oddsFormat="american")
             if not odds:
@@ -77,7 +92,7 @@ def main():
             snap = {"id": ev["id"], "sport": sport, "away": ev["away_team"], "home": ev["home_team"],
                     "commence": ev["commence_time"], "captured": iso(now), "lines": compact(odds)}
             OUT.mkdir(parents=True, exist_ok=True)
-            (OUT / f"{ev['id']}.json").write_text(json.dumps(snap, separators=(",", ":")))
+            path.write_text(json.dumps(snap, separators=(",", ":")))
             saved += 1
             print(f"Saved {ev['away_team']} at {ev['home_team']}: {len(snap['lines'])} lines. Credits left: {left}")
     if not saved:

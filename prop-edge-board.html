@@ -123,6 +123,7 @@ pre{font:.8rem/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px 
   <div class="row">
     <button id="loadGames">Load this week's games</button>
     <button id="scan" class="primary" disabled>Scan selected</button>
+    <button id="autoLoad">Load automatic scans</button>
     <button id="sample">Show sample data</button>
     <button id="selAll" class="sm" hidden>Select all</button>
     <button id="selNone" class="sm" hidden>Select none</button>
@@ -381,7 +382,7 @@ var store = {
   get:function(k,d){ try{ var v = localStorage.getItem("peb."+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
   set:function(k,v){ try{ localStorage.setItem("peb."+k, JSON.stringify(v)); }catch(e){} }
 };
-var lastEvents = null, isSample = false, lastRows = [], log = store.get("log", []);
+var lastEvents = null, isSample = false, isAuto = false, lastRows = [], log = store.get("log", []);
 
 // ---- build controls ----
 function chips(el, list, saved, name){
@@ -416,7 +417,7 @@ function opts(){
   return { myBooks: checked($("myBooks")), minBooks: Math.max(2, +$("minBooks").value || 3),
     minEdge: (+$("minEdge").value || 0)/100, bankroll: +$("bankroll").value || 0,
     kelly: +$("kelly").value || 0.25, maxStake: (+$("maxStake").value || 2)/100,
-    now: isSample ? null : Date.now(), staleMin: 45, sport: isSample ? "nfl" : sport() };
+    now: isSample || isAuto ? null : Date.now(), staleMin: 45, sport: isSample ? "nfl" : sport() };
 }
 function updateCost(){
   var g = checked($("games")).length, mk = checked($("markets"));
@@ -474,7 +475,7 @@ $("scan").addEventListener("click", function(){
   var out = [], i = propMk.length ? 0 : ids.length, failed = null, mlDone = !wantML;
   $("scan").disabled = true;
   function finish(){
-    if (out.length) { lastEvents = out; isSample = false; rerender(); }
+    if (out.length) { lastEvents = out; isSample = false; isAuto = false; rerender(); }
     if (failed) status(failed, true);
     else status("Scanned " + ids.length + " game" + (ids.length === 1 ? "" : "s") + " at " + new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) + ". Games with nothing posted yet cost nothing.");
     updateCost();
@@ -694,7 +695,34 @@ $("log").addEventListener("click", function(e){
   log = log.filter(function(b){ return String(b.id) !== id; });
   store.set("log", log); renderLog();
 });
+// ---- automatic scans saved by the scheduled job, one per game about an hour before tip-off ----
+function loadAuto(quiet){
+  if (sport() !== "nba") { if (!quiet) status("Automatic scans cover NBA games only. Switch the sport to NBA.", true); return; }
+  if (!quiet) status("Loading automatic scans…");
+  fetch("data/scans/index.json", {cache: "no-store"})
+    .then(function(res){ if (!res.ok) throw 0; return res.json(); })
+    .then(function(index){
+      var now = Date.now();
+      var upcoming = index.filter(function(e){ return Date.parse(e.commence) > now; });
+      if (!upcoming.length) { if (!quiet) status("No automatic scans for upcoming games yet. Each game is scanned about an hour before tip-off."); return; }
+      return Promise.all(upcoming.map(function(e){
+        return fetch("data/scans/" + encodeURIComponent(e.id) + ".json", {cache: "no-store"})
+          .then(function(r){ return r.ok ? r.json() : null; }, function(){ return null; });
+      })).then(function(events){
+        events = events.filter(Boolean);
+        if (!events.length) throw 0;
+        lastEvents = events; isSample = false; isAuto = true; rerender();
+        var t = function(x){ return new Date(x).toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}); };
+        var caps = upcoming.map(function(e){ return Date.parse(e.captured); });
+        var first = Math.min.apply(null, caps), last = Math.max.apply(null, caps);
+        status("Automatic scans for " + events.length + " upcoming game" + (events.length === 1 ? "" : "s") + ", prices from " + t(first) + (last - first > 60000 ? " to " + t(last) : "") + ". Prices may have moved since, so confirm each one in the app.");
+      });
+    })
+    .catch(function(){ if (!quiet) status("Could not load automatic scans. They only work on your GitHub page, not on a saved copy of the file.", true); });
+}
+$("autoLoad").addEventListener("click", function(){ loadAuto(false); });
 renderLog(); updateCost();
+loadAuto(true);
 })();
 </script>
 </body>

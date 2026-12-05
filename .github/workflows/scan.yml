@@ -1,0 +1,41 @@
+name: Scan games before tip-off
+
+on:
+  schedule:
+    # every 15 minutes from 9am to 11pm Central (15:00-04:59 UTC)
+    - cron: "7,22,37,52 15-23,0-4 * * *"
+  workflow_dispatch:
+    inputs:
+      latest_minutes:
+        description: "Scan games tipping off within this many minutes (use a big number to test)"
+        default: "100"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commits
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Scan games about an hour from tip-off
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          LATEST_MIN: ${{ github.event.inputs.latest_minutes || '100' }}
+        run: python jobs/scan.py
+      - name: Commit any new scans
+        run: |
+          git config user.name "prop-board-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p data && git add data
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git commit -m "Scans $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase
+          git push
