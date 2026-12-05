@@ -1,0 +1,43 @@
+name: Save game results
+
+on:
+  schedule:
+    # 1:15am and 7:15am Central, after the night's games have finished
+    - cron: "15 7,13 * * *"
+  workflow_dispatch:
+    inputs:
+      test_date:
+        description: "Only print one day's results without saving (YYYYMMDD). Leave empty for a normal run."
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commits
+  cancel-in-progress: false
+
+jobs:
+  results:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Test one day
+        if: ${{ github.event.inputs.test_date != '' && github.event.inputs.test_date != null }}
+        run: python jobs/results.py --date "${{ github.event.inputs.test_date }}"
+      - name: Save results for finished games
+        if: ${{ github.event.inputs.test_date == '' || github.event.inputs.test_date == null }}
+        run: python jobs/results.py
+      - name: Commit any new results
+        if: ${{ github.event.inputs.test_date == '' || github.event.inputs.test_date == null }}
+        run: |
+          git config user.name "prop-board-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p data && git add data
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git commit -m "Results $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase
+          git push
