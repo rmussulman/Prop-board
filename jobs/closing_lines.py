@@ -62,6 +62,8 @@ def compact(ev):
 
 
 def main():
+    if not os.environ.get("ODDS_API_KEY"):
+        sys.exit("The ODDS_API_KEY secret is missing. Add it under Settings > Secrets and variables > Actions.")
     now = dt.datetime.now(dt.timezone.utc)
     soon = now + dt.timedelta(minutes=WINDOW_MIN)
     saved = 0
