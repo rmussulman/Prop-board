@@ -1,0 +1,41 @@
+name: Save closing lines
+
+on:
+  schedule:
+    # every 15 minutes from 9am to 11pm Central (15:00-04:59 UTC), when NBA games tip off
+    - cron: "*/15 15-23,0-4 * * *"
+  workflow_dispatch:
+    inputs:
+      window_minutes:
+        description: "Save games starting within this many minutes (use a big number to test)"
+        default: "25"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-commits
+  cancel-in-progress: false
+
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Save prices for games about to start
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          WINDOW_MIN: ${{ github.event.inputs.window_minutes || '25' }}
+        run: python jobs/closing_lines.py
+      - name: Commit any new snapshots
+        run: |
+          git config user.name "prop-board-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          mkdir -p data && git add data
+          if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
+          git commit -m "Closing lines $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase
+          git push

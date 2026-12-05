@@ -74,6 +74,7 @@ td .sub{display:block;color:var(--muted);font-size:.8rem}
 details{font-size:.9rem;color:var(--muted)}
 details summary{cursor:pointer;color:var(--ink);font-weight:500}
 details p{max-width:75ch;margin:8px 0 0}
+pre{font:.8rem/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;margin:8px 0;overflow-x:auto;white-space:pre}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -81,12 +82,15 @@ details p{max-width:75ch;margin:8px 0 0}
 <div class="wrap">
 <header>
   <h1>Prop Edge Board</h1>
-  <p>NFL player props, priced against the rest of the market. It lists a bet only when one of your books pays more than the other books say it should.</p>
+  <p>NBA and NFL moneylines and player props, priced against the rest of the market. It lists a bet only when one of your books pays more than the other books say it should.</p>
 </header>
 
 <section>
   <div class="sechead"><h2>Setup</h2><span class="hint">Saved in this browser only.</span></div>
   <div class="fields">
+    <label class="f" for="sport">Sport
+      <select id="sport"><option value="nba">NBA</option><option value="nfl">NFL</option></select>
+    </label>
     <label class="f wide" for="apiKey">Odds API key
       <input type="password" id="apiKey" autocomplete="off" placeholder="Paste your key from the-odds-api.com">
     </label>
@@ -111,7 +115,7 @@ details p{max-width:75ch;margin:8px 0 0}
     </label>
   </div>
   <div class="group"><span>Books you can bet at</span><div class="chips" id="myBooks"></div></div>
-  <div class="group"><span>Prop types to scan (each one costs 1 credit per game)</span><div class="chips" id="markets"></div></div>
+  <div class="group"><span>What to scan (moneylines cost 1 credit per scan; each prop type costs 1 credit per game)</span><div class="chips" id="markets"></div></div>
 </section>
 
 <section>
@@ -122,6 +126,7 @@ details p{max-width:75ch;margin:8px 0 0}
     <button id="sample">Show sample data</button>
     <button id="selAll" class="sm" hidden>Select all</button>
     <button id="selNone" class="sm" hidden>Select none</button>
+    <button id="posted" hidden>Check what books have posted (1 credit per game)</button>
   </div>
   <p id="status">Paste your key, then load games. Loading the game list is free. Scanning uses credits.</p>
   <div class="games" id="games"></div>
@@ -132,7 +137,7 @@ details p{max-width:75ch;margin:8px 0 0}
   <p class="banner" id="sampleBanner" hidden>Sample data with made-up teams, players and prices. These are not real bets.</p>
   <div class="scroll">
     <table>
-      <thead><tr><th>Player and prop</th><th>Bet</th><th>Book</th><th class="n">Price</th><th class="n">Fair</th><th class="n">Edge</th><th class="n">Stake</th><th>Other books (over / under)</th><th></th></tr></thead>
+      <thead><tr><th>Player or game</th><th>Bet</th><th>Book</th><th class="n">Price</th><th class="n">Fair</th><th class="n">Edge</th><th class="n">Stake</th><th>Other books (over / under, or away / home)</th><th></th></tr></thead>
       <tbody id="board"></tbody>
     </table>
   </div>
@@ -144,14 +149,20 @@ details p{max-width:75ch;margin:8px 0 0}
     <p>Before betting, open the book and confirm the line and price still match. Props move fast and the feed can lag by a minute or more. An amber edge (8% or higher) usually means a stale line, an injury the other books have already reacted to, or different bet rules, so check the news first.</p>
     <p>An empty board is a normal result. It means no book is out of line with the market right now.</p>
   </details>
+  <details id="diagBox" hidden>
+    <summary>Scan details</summary>
+    <p>What each book sent back, by prop type. Copy this and send it along if a scan looks wrong.</p>
+    <pre id="diag"></pre>
+    <button id="copyDiag" class="sm">Copy details</button>
+  </details>
 </section>
 
 <section>
   <div class="sechead"><h2>Bet log</h2><span class="pl" id="pl"></span></div>
-  <p class="hint">Log each bet you place and mark the result. After 100 or more bets, the profit figure tells you whether this is working.</p>
+  <p class="hint">Log each bet you place and mark the result. <b>Vs close</b> fills in after the game starts: it is your bet's edge measured against the final prices before tip-off. A positive average over 50 or more bets is the early sign the board is finding real edges; profit takes far longer to mean anything.</p>
   <div class="scroll">
     <table>
-      <thead><tr><th>Date</th><th>Bet</th><th>Book</th><th class="n">Price</th><th class="n">Stake</th><th class="n">Edge</th><th>Result</th><th></th></tr></thead>
+      <thead><tr><th>Date</th><th>Bet</th><th>Book</th><th class="n">Price</th><th class="n">Stake</th><th class="n">Edge</th><th class="n">Vs close</th><th>Result</th><th></th></tr></thead>
       <tbody id="log"></tbody>
     </table>
   </div>
@@ -174,7 +185,16 @@ function normCdf(z){
 function normInv(p){ var lo = -6, hi = 6; for (var i = 0; i < 60; i++){ var m = (lo+hi)/2; if (normCdf(m) < p) lo = m; else hi = m; } return (lo+hi)/2; }
 // Typical game-to-game spread of each stat at a given line. Set on the wide side on purpose:
 // a wider spread makes a line gap count for less, so estimated edges lean low.
-function spreadFor(market, line){
+function spreadFor(market, line, sport){
+  if (sport === "nba") switch (market){
+    case "player_points": return 0.28*line + 2.5;
+    case "player_rebounds": return Math.sqrt(line) + 0.8;
+    case "player_assists": return Math.sqrt(line) + 0.8;
+    case "player_points_rebounds_assists": return 0.25*line + 3;
+    case "player_points_rebounds": case "player_points_assists": return 0.26*line + 3;
+    case "player_rebounds_assists": return 0.9*Math.sqrt(line) + 1;
+    default: return null; // threes, blocks, steals, turnovers: too lumpy to estimate this way
+  }
   switch (market){
     case "player_pass_yds": return 0.27*line + 5;
     case "player_rush_yds": return 0.5*line + 10;
@@ -188,6 +208,24 @@ function spreadFor(market, line){
   }
 }
 
+// Compare a logged bet with the closing snapshot saved by the scheduled job.
+// snap.lines rows: [market, player, point, bookKey, overPrice, underPrice]; moneylines use player "Moneyline", point 0, away = over.
+function closingFor(bet, snap){
+  var rows = (snap && snap.lines || []).filter(function(l){ return l[0] === bet.market && l[1] === bet.player; });
+  if (!rows.length) return {missing: true};
+  var same = rows.filter(function(l){ return l[2] === bet.point && l[4] != null && l[5] != null; });
+  var own = rows.filter(function(l){ return l[2] === bet.point && l[3] === bet.bookKey; })[0];
+  var closePrice = own ? (bet.side === "over" ? own[4] : own[5]) : null;
+  if (!same.length) {
+    var pts = {}; rows.forEach(function(l){ pts[l[2]] = (pts[l[2]] || 0) + 1; });
+    var top = Object.keys(pts).sort(function(a,b){ return pts[b] - pts[a]; })[0];
+    return {movedTo: top != null ? +top : null, closePrice: closePrice};
+  }
+  var pOver = same.reduce(function(s, l){ var io = 1/amToDec(l[4]), iu = 1/amToDec(l[5]); return s + io/(io+iu); }, 0) / same.length;
+  var p = bet.side === "over" ? pOver : 1 - pOver;
+  return {clv: p*amToDec(bet.price) - 1, closePrice: closePrice, n: same.length};
+}
+
 // events: array of Odds API event-odds responses (american odds).
 // opts: {myBooks:[keys], minBooks, minEdge (fraction), bankroll, kelly, maxStake (fraction), now (ms), staleMin}
 function analyze(events, opts){
@@ -199,11 +237,15 @@ function analyze(events, opts){
         var upd = m.last_update ? Date.parse(m.last_update) : null;
         if (upd && opts.now && (opts.now - upd) > (opts.staleMin || 45) * 60000) return; // ignore stale markets
         (m.outcomes || []).forEach(function(o){
-          if (o.point == null || !o.description) return;
-          var side = o.name === "Over" ? "over" : o.name === "Under" ? "under" : null;
+          // Moneylines have no player or line: away team fills the "over" slot, home team the "under" slot.
+          var isML = m.key === "h2h";
+          var desc = isML ? "Moneyline" : o.description, pt = isML ? 0 : o.point;
+          if (pt == null || !desc) return;
+          var side = isML ? (o.name === ev.away_team ? "over" : o.name === ev.home_team ? "under" : null)
+                          : (o.name === "Over" ? "over" : o.name === "Under" ? "under" : null);
           if (!side || typeof o.price !== "number" || o.price === 0) return;
-          var key = m.key + "|" + o.description + "|" + o.point;
-          var L = lines[key] || (lines[key] = {market:m.key, player:o.description, point:o.point, books:{}});
+          var key = m.key + "|" + desc + "|" + pt;
+          var L = lines[key] || (lines[key] = {market:m.key, player:desc, point:pt, books:{}});
           var B = L.books[bk.key] || (L.books[bk.key] = {title:bk.title, updated:upd});
           B[side] = o.price;
         });
@@ -233,7 +275,7 @@ function analyze(events, opts){
           var f = edge/(d-1) * opts.kelly;
           f = Math.max(0, Math.min(f, opts.maxStake));
           best[side] = {
-            game: ev.away_team + " at " + ev.home_team, start: ev.commence_time,
+            game: ev.away_team + " at " + ev.home_team, start: ev.commence_time, away: ev.away_team, home: ev.home_team, eventId: ev.id,
             market: L.market, player: L.player, point: L.point, side: side,
             book: mine, bookTitle: B.title, price: B[side],
             fairProb: p, fairPrice: probToAm(p), edge: edge,
@@ -271,12 +313,15 @@ function analyze(events, opts){
           var fairAtC = others.reduce(function(s,b){
             var io = 1/amToDec(Lc.books[b].over), iu = 1/amToDec(Lc.books[b].under); return s + io/(io+iu);
           }, 0) / n;
-          var sd = spreadFor(Lm.market, Lc.point);
+          var sd = spreadFor(Lm.market, Lc.point, opts.sport);
           if (!sd || Math.abs(Lm.point - Lc.point) > sd) return; // unknown prop type, or a gap too big to be a pricing slip
           var mean = Lc.point + sd * normInv(fairAtC);
           var fairOver = normCdf((mean - Lm.point) / sd);
           ["over","under"].forEach(function(side){
             if (B[side] == null) return;
+            // Only the side the line gap helps: over a lower number, or under a higher one.
+            // On the other side the estimate runs optimistic, so it is never flagged.
+            if (side === "over" ? !(Lm.point < Lc.point) : !(Lm.point > Lc.point)) return;
             var p = side === "over" ? fairOver : 1 - fairOver;
             var d = amToDec(B[side]);
             var edge = p*d - 1;
@@ -285,7 +330,7 @@ function analyze(events, opts){
             var f = edge/(d-1) * opts.kelly * 0.5; // half size: this fair price is an estimate
             f = Math.max(0, Math.min(f, opts.maxStake));
             best[side] = {
-              game: ev.away_team + " at " + ev.home_team, start: ev.commence_time,
+              game: ev.away_team + " at " + ev.home_team, start: ev.commence_time, away: ev.away_team, home: ev.home_team, eventId: ev.id,
               market: Lm.market, player: Lm.player, point: Lm.point, side: side,
               book: mine, bookTitle: B.title, price: B[side],
               fairProb: p, fairPrice: probToAm(p), edge: edge,
@@ -307,20 +352,29 @@ function analyze(events, opts){
 
 <script>
 (function(){
-var HOST = "https://api.the-odds-api.com/v4/sports/americanfootball_nfl";
+var API = "https://api.the-odds-api.com/v4/sports/";
+var SPORTS = {
+  nba: { key:"basketball_nba", name:"NBA", days:2, when:"NBA props usually go up the morning of the game, and some wait on injury news.",
+    markets:[["h2h","Moneylines",true],["player_points","Points",true],["player_rebounds","Rebounds",true],["player_assists","Assists",true],
+      ["player_threes","Threes",true],["player_points_rebounds_assists","Pts + reb + ast",true],["player_points_rebounds","Pts + reb",false],
+      ["player_points_assists","Pts + ast",false],["player_rebounds_assists","Reb + ast",false],["player_blocks","Blocks",false],
+      ["player_steals","Steals",false],["player_turnovers","Turnovers",false]] },
+  nfl: { key:"americanfootball_nfl", name:"NFL", days:8, when:"NFL props are usually posted a few days before kickoff.",
+    markets:[["h2h","Moneylines",false],["player_pass_yds","Passing yards",true],["player_pass_tds","Passing TDs",true],
+      ["player_rush_yds","Rushing yards",true],["player_reception_yds","Receiving yards",true],["player_receptions","Receptions",true],
+      ["player_pass_completions","Completions",false],["player_pass_attempts","Pass attempts",false],["player_rush_attempts","Rush attempts",false],
+      ["player_pass_interceptions","Interceptions",false],["player_rush_reception_yds","Rush + rec yards",false]] }
+};
+function sport(){ return SPORTS[$("sport").value] ? $("sport").value : "nba"; }
+function host(){ return API + SPORTS[sport()].key; }
 var BOOKS = [
   ["fanduel","FanDuel",true],["draftkings","DraftKings",true],["williamhill_us","Caesars",true],
   ["betmgm","BetMGM",false],["fanatics","Fanatics",false],["espnbet","theScore Bet (ESPN BET)",false],
   ["betrivers","BetRivers",false],["hardrockbet","Hard Rock Bet",false]
 ];
-var MARKETS = [
-  ["player_pass_yds","Passing yards",true],["player_pass_tds","Passing TDs",true],
-  ["player_rush_yds","Rushing yards",true],["player_reception_yds","Receiving yards",true],
-  ["player_receptions","Receptions",true],["player_pass_completions","Completions",false],
-  ["player_pass_attempts","Pass attempts",false],["player_rush_attempts","Rush attempts",false],
-  ["player_pass_interceptions","Interceptions",false],["player_rush_reception_yds","Rush + rec yards",false]
-];
-var MNAME = {}; MARKETS.forEach(function(m){ MNAME[m[0]] = m[1]; });
+var MNAME = {}; Object.keys(SPORTS).forEach(function(k){ SPORTS[k].markets.forEach(function(m){ MNAME[m[0]] = m[1]; }); });
+MNAME.h2h = "Moneyline";
+function betLabel(r){ return r.market === "h2h" ? (r.side === "over" ? r.away : r.home) + " to win" : (r.side === "over" ? "Over " : "Under ") + r.point; }
 var $ = function(id){ return document.getElementById(id); };
 var esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
 var store = {
@@ -337,14 +391,24 @@ function chips(el, list, saved, name){
   }).join("");
 }
 chips($("myBooks"), BOOKS, store.get("myBooks", null), "bk");
-chips($("markets"), MARKETS, store.get("markets", null), "mk");
+$("sport").value = store.get("sport", "nba") === "nfl" ? "nfl" : "nba";
+function marketChips(){ chips($("markets"), SPORTS[sport()].markets, store.get("markets_" + sport(), null), "mk"); }
+marketChips();
+$("sport").addEventListener("change", function(){
+  store.set("sport", sport()); marketChips();
+  lastEvents = null; lastRows = []; $("games").innerHTML = ""; $("board").innerHTML = "";
+  $("boardEmpty").hidden = false; $("boardEmpty").textContent = "Nothing scanned yet for " + SPORTS[sport()].name + ".";
+  $("boardMeta").textContent = ""; $("diagBox").hidden = true; $("sampleBanner").hidden = true;
+  $("selAll").hidden = $("selNone").hidden = $("posted").hidden = true;
+  status("Switched to " + SPORTS[sport()].name + ". Load games to start."); updateCost();
+});
 ["apiKey","bankroll","kelly","minEdge","minBooks","maxStake"].forEach(function(id){
   var v = store.get(id, null); if (v != null) $(id).value = v;
   $(id).addEventListener("change", function(){ store.set(id, $(id).value); rerender(); updateCost(); });
 });
 function checked(el){ return Array.prototype.map.call(el.querySelectorAll("input:checked"), function(i){ return i.value; }); }
 $("myBooks").addEventListener("change", function(){ store.set("myBooks", checked($("myBooks"))); rerender(); });
-$("markets").addEventListener("change", function(){ store.set("markets", checked($("markets"))); updateCost(); });
+$("markets").addEventListener("change", function(){ store.set("markets_" + sport(), checked($("markets"))); updateCost(); });
 $("games").addEventListener("change", updateCost);
 
 function status(msg, err){ $("status").textContent = msg; $("status").className = err ? "err" : ""; }
@@ -352,12 +416,13 @@ function opts(){
   return { myBooks: checked($("myBooks")), minBooks: Math.max(2, +$("minBooks").value || 3),
     minEdge: (+$("minEdge").value || 0)/100, bankroll: +$("bankroll").value || 0,
     kelly: +$("kelly").value || 0.25, maxStake: (+$("maxStake").value || 2)/100,
-    now: isSample ? null : Date.now(), staleMin: 45 };
+    now: isSample ? null : Date.now(), staleMin: 45, sport: isSample ? "nfl" : sport() };
 }
 function updateCost(){
-  var g = checked($("games")).length, m = checked($("markets")).length;
-  $("scan").disabled = !(g && m);
-  $("scan").textContent = g && m ? "Scan selected (up to " + (g*m) + " credits)" : "Scan selected";
+  var g = checked($("games")).length, mk = checked($("markets"));
+  var ml = mk.indexOf("h2h") >= 0 ? 1 : 0, props = mk.length - ml, cost = g*props + ml;
+  $("scan").disabled = !(g && mk.length);
+  $("scan").textContent = g && mk.length ? "Scan selected (up to " + cost + " credit" + (cost === 1 ? "" : "s") + ")" : "Scan selected";
 }
 function showCredits(res){
   var r = res.headers.get("x-requests-remaining");
@@ -375,22 +440,23 @@ $("loadGames").addEventListener("click", function(){
   var key = $("apiKey").value.trim();
   if (!key) { status("Paste your Odds API key first.", true); return; }
   status("Loading games…");
-  var to = new Date(Date.now() + 8*864e5).toISOString().slice(0,19) + "Z";
+  var S = SPORTS[sport()];
+  var to = new Date(Date.now() + S.days*864e5).toISOString().slice(0,19) + "Z";
   var from = new Date().toISOString().slice(0,19) + "Z";
-  fetch(HOST + "/events?apiKey=" + encodeURIComponent(key) + "&commenceTimeFrom=" + from + "&commenceTimeTo=" + to)
+  fetch(host() + "/events?apiKey=" + encodeURIComponent(key) + "&commenceTimeFrom=" + from + "&commenceTimeTo=" + to)
     .then(function(res){ return res.json().then(function(b){ return [res,b]; }, function(){ return [res,null]; }); })
     .then(function(x){
       var res = x[0], list = x[1];
       if (!res.ok) { status(explain(res, list), true); return; }
       showCredits(res);
-      if (!list.length) { $("games").innerHTML = ""; status("No NFL games in the next 8 days."); updateCost(); return; }
+      if (!list.length) { $("games").innerHTML = ""; status("No " + S.name + " games in the next " + (S.days === 2 ? "two days" : S.days + " days") + "."); updateCost(); return; }
       list.sort(function(a,b){ return a.commence_time < b.commence_time ? -1 : 1; });
       $("games").innerHTML = list.map(function(e){
         var t = new Date(e.commence_time).toLocaleString([], {weekday:"short", month:"short", day:"numeric", hour:"numeric", minute:"2-digit"});
         return '<label class="game"><input type="checkbox" id="g_'+esc(e.id)+'" value="'+esc(e.id)+'"><span>'+esc(e.away_team)+' at '+esc(e.home_team)+'<small>'+esc(t)+'</small></span></label>';
       }).join("");
-      $("selAll").hidden = $("selNone").hidden = false;
-      status(list.length + " games loaded. Tick the ones to scan. Props are usually posted a few days before kickoff.");
+      $("selAll").hidden = $("selNone").hidden = $("posted").hidden = false;
+      status(list.length + " games loaded. Tick the ones to scan. " + S.when);
       updateCost();
     })
     .catch(function(){ status("Could not reach the odds service. Check your internet connection and try again.", true); });
@@ -404,21 +470,46 @@ $("scan").addEventListener("click", function(){
   var key = $("apiKey").value.trim(), ids = checked($("games")), mk = checked($("markets"));
   if (!key) { status("Paste your Odds API key first.", true); return; }
   var books = BOOKS.map(function(b){ return b[0]; }).join(",");
-  var out = [], i = 0, failed = null;
+  var wantML = mk.indexOf("h2h") >= 0, propMk = mk.filter(function(k){ return k !== "h2h"; });
+  var out = [], i = propMk.length ? 0 : ids.length, failed = null, mlDone = !wantML;
   $("scan").disabled = true;
+  function finish(){
+    if (out.length) { lastEvents = out; isSample = false; rerender(); }
+    if (failed) status(failed, true);
+    else status("Scanned " + ids.length + " game" + (ids.length === 1 ? "" : "s") + " at " + new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) + ". Games with nothing posted yet cost nothing.");
+    updateCost();
+  }
+  function merge(ev){
+    var have = out.filter(function(e){ return e.id === ev.id; })[0];
+    if (!have) { out.push(ev); return; }
+    (ev.bookmakers || []).forEach(function(bk){
+      var hb = (have.bookmakers || (have.bookmakers = [])).filter(function(b){ return b.key === bk.key; })[0];
+      if (hb) hb.markets = (hb.markets || []).concat(bk.markets || []); else have.bookmakers.push(bk);
+    });
+  }
+  function moneylines(){
+    mlDone = true;
+    status("Getting moneylines…");
+    fetch(host() + "/odds?apiKey=" + encodeURIComponent(key) + "&bookmakers=" + books + "&markets=h2h&oddsFormat=american&eventIds=" + ids.map(encodeURIComponent).join(","))
+      .then(function(res){ return res.json().then(function(b){ return [res,b]; }, function(){ return [res,null]; }); })
+      .then(function(x){
+        if (!x[0].ok) failed = explain(x[0], x[1]);
+        else { showCredits(x[0]); (x[1] || []).forEach(merge); }
+        finish();
+      })
+      .catch(function(){ failed = "Lost the connection while getting moneylines. Results so far are shown."; finish(); });
+  }
   function next(){
     if (i >= ids.length || failed) {
-      if (out.length) { lastEvents = out; isSample = false; rerender(); }
-      if (failed) status(failed, true);
-      else status("Scanned " + out.length + " of " + ids.length + " games at " + new Date().toLocaleTimeString([], {hour:"numeric", minute:"2-digit"}) + ". Games with no props posted yet cost nothing.");
-      updateCost(); return;
+      if (!mlDone && !failed) moneylines(); else finish();
+      return;
     }
     status("Scanning game " + (i+1) + " of " + ids.length + "…");
-    fetch(HOST + "/events/" + encodeURIComponent(ids[i]) + "/odds?apiKey=" + encodeURIComponent(key) + "&bookmakers=" + books + "&markets=" + mk.join(",") + "&oddsFormat=american")
+    fetch(host() + "/events/" + encodeURIComponent(ids[i]) + "/odds?apiKey=" + encodeURIComponent(key) + "&bookmakers=" + books + "&markets=" + propMk.join(",") + "&oddsFormat=american")
       .then(function(res){ return res.json().then(function(b){ return [res,b]; }, function(){ return [res,null]; }); })
       .then(function(x){
         if (!x[0].ok) { failed = explain(x[0], x[1]); }
-        else { showCredits(x[0]); out.push(x[1]); }
+        else { showCredits(x[0]); merge(x[1]); }
         i++; setTimeout(next, 350);
       })
       .catch(function(){ failed = "Lost the connection while scanning. Results so far are shown."; next(); });
@@ -444,6 +535,60 @@ $("sample").addEventListener("click", function(){
 });
 
 // ---- board ----
+// ---- scan details (what each book actually returned) ----
+var postedText = "";
+function buildDiag(){
+  if (!lastEvents || isSample) { $("diagBox").hidden = true; return; }
+  var now = Date.now(), t = "Scan at " + new Date().toLocaleString() + "\nAsked for: " + checked($("markets")).join(", ") + "\n";
+  lastEvents.forEach(function(ev){
+    t += "\n" + ev.away_team + " at " + ev.home_team + " (" + ev.commence_time + ")\n";
+    if (!(ev.bookmakers || []).length) t += "  no books returned\n";
+    (ev.bookmakers || []).forEach(function(bk){
+      t += "  " + bk.title + " [" + bk.key + "]\n";
+      (bk.markets || []).forEach(function(m){
+        var ok = 0, pts = {};
+        (m.outcomes || []).forEach(function(oc){ if (oc.description && oc.point != null) { ok++; pts[oc.description] = 1; } });
+        var age = m.last_update ? Math.round((now - Date.parse(m.last_update))/60000) + " min old" : "no time";
+        t += "    " + m.key + ": " + (m.outcomes || []).length + " prices, " + Object.keys(pts).length + " players, " + age + "\n";
+      });
+    });
+  });
+  if (postedText) t += "\nPosted check:\n" + postedText;
+  $("diag").textContent = t; $("diagBox").hidden = false;
+}
+$("copyDiag").addEventListener("click", function(){
+  var txt = $("diag").textContent, b = $("copyDiag");
+  var fallback = function(){ var r = document.createRange(); r.selectNodeContents($("diag")); var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r); b.textContent = "Selected. Now copy"; };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ b.textContent = "Copied"; }, fallback); else fallback();
+});
+$("posted").addEventListener("click", function(){
+  var key = $("apiKey").value.trim(), ids = checked($("games"));
+  if (!key) { status("Paste your Odds API key first.", true); return; }
+  if (!ids.length) { status("Tick at least one game first.", true); return; }
+  var books = BOOKS.map(function(b){ return b[0]; }).join(","), i = 0; postedText = "";
+  function next(){
+    if (i >= ids.length) { if (!lastEvents || isSample) { lastEvents = []; isSample = false; } buildDiag(); $("diagBox").open = true; status("Posted check done. See Scan details under the board."); return; }
+    status("Checking game " + (i+1) + " of " + ids.length + "…");
+    fetch(host() + "/events/" + encodeURIComponent(ids[i]) + "/markets?apiKey=" + encodeURIComponent(key) + "&bookmakers=" + books)
+      .then(function(res){ return res.json().then(function(b){ return [res,b]; }, function(){ return [res,null]; }); })
+      .then(function(x){
+        if (!x[0].ok) { postedText += explain(x[0], x[1]) + "\n"; }
+        else {
+          showCredits(x[0]);
+          postedText += x[1].away_team + " at " + x[1].home_team + "\n";
+          if (!(x[1].bookmakers || []).length) postedText += "  no books have markets listed\n";
+          (x[1].bookmakers || []).forEach(function(bk){
+            var pl = (bk.markets || []).map(function(m){ return m.key; }).filter(function(k){ return k.indexOf("player_") === 0 && k.indexOf("_alternate") < 0; });
+            postedText += "  " + bk.title + ": " + (bk.markets || []).length + " markets, " + pl.length + " player props" + (pl.length ? " (" + pl.join(", ") + ")" : "") + "\n";
+          });
+        }
+        i++; setTimeout(next, 350);
+      })
+      .catch(function(){ postedText += "connection lost\n"; i = ids.length; next(); });
+  }
+  next();
+});
+
 function rerender(){
   if (!lastEvents) return;
   var o = opts();
@@ -453,7 +598,7 @@ function rerender(){
   // what the scan actually found, so an empty board can be explained
   var books = {}, props = {}, compared = {};
   lastEvents.forEach(function(ev){ (ev.bookmakers || []).forEach(function(bk){ (bk.markets || []).forEach(function(m){ (m.outcomes || []).forEach(function(oc){
-    if (oc.description && oc.point != null) { books[bk.title] = 1; props[ev.id + m.key + oc.description] = 1; }
+    if ((oc.description && oc.point != null) || m.key === "h2h") { books[bk.title] = 1; props[ev.id + m.key + (m.key === "h2h" ? "" : oc.description)] = 1; }
   }); }); }); });
   all.forEach(function(r){ compared[r.game + r.market + r.player] = 1; });
   var nb = Object.keys(books).length, np = Object.keys(props).length, nc = Object.keys(compared).length;
@@ -461,8 +606,8 @@ function rerender(){
   var pct = function(e){ return (e >= 0 ? "+" : "\u2212") + Math.abs(e*100).toFixed(1) + "%"; };
   var msg, misses = [];
   if (!o.myBooks.length) msg = "Tick at least one book you can bet at.";
-  else if (!np) msg = "The scan came back with no player props. Books usually post them one to three days before kickoff, so try again later in the week.";
-  else if (!nc) msg = "Found " + found + ", but none could be priced. A prop needs one of your books plus " + o.minBooks + " other books on the same player. Set Other books required to 2, or scan again closer to kickoff when more books have posted.";
+  else if (!np) msg = "The scan came back with no prices for what you picked. " + (o.sport === "nba" ? "NBA props usually go up the morning of the game, so try again later in the day." : "NFL props usually go up one to three days before kickoff, so try again later in the week.");
+  else if (!nc) msg = "Found " + found + ", but none could be priced. A bet needs one of your books plus " + o.minBooks + " other books pricing the same thing. Set Other books required to 2, or scan again closer to game time when more books have posted.";
   else {
     msg = "Found " + found + " and priced " + nc + " of them. The best one at your books was " + pct(all[0].edge) + ", under your " + (minEdge*100) + "% minimum, so there is nothing to bet. The closest ones are listed for reference only.";
     misses = all.slice(0, 8);
@@ -470,12 +615,13 @@ function rerender(){
   $("sampleBanner").hidden = !isSample;
   $("boardEmpty").hidden = lastRows.length > 0;
   $("boardEmpty").textContent = msg;
-  $("boardMeta").textContent = lastRows.length ? lastRows.length + " bets at " + (+$("minEdge").value) + "% edge or better, from " + nc + " props priced" : "";
+  $("boardMeta").textContent = lastRows.length ? lastRows.length + " bets at " + (+$("minEdge").value) + "% edge or better, from " + nc + " lines priced" : "";
   var shown = lastRows.length ? lastRows : misses, isMiss = !lastRows.length;
+  buildDiag();
   $("board").innerHTML = shown.map(function(r, i){
     var big = r.edge >= 0.08;
-    return '<tr><td>'+esc(r.player)+'<span class="sub">'+esc(MNAME[r.market] || r.market)+' · '+esc(r.game)+'</span></td>'
-      + '<td>'+(r.side === "over" ? "Over " : "Under ")+r.point+(r.estimated ? '<span class="sub">Others are at '+r.marketPoint+' · estimate</span>' : '')+'</td>'
+    return '<tr><td>'+(r.market === "h2h" ? esc(r.game)+'<span class="sub">Moneyline</span>' : esc(r.player)+'<span class="sub">'+esc(MNAME[r.market] || r.market)+' · '+esc(r.game)+'</span>')+'</td>'
+      + '<td>'+esc(betLabel(r))+(r.estimated ? '<span class="sub">Others are at '+r.marketPoint+' · estimate</span>' : '')+'</td>'
       + '<td>'+esc(r.bookTitle)+'</td>'
       + '<td class="n">'+fmtAm(r.price)+'</td>'
       + '<td class="n">'+fmtAm(r.fairPrice)+'<span class="sub">'+(r.fairProb*100).toFixed(1)+'%</span></td>'
@@ -489,26 +635,54 @@ $("board").addEventListener("click", function(e){
   var i = e.target.getAttribute && e.target.getAttribute("data-log"); if (i == null) return;
   var r = lastRows[+i];
   log.unshift({ id: Date.now(), date: new Date().toISOString().slice(0,10),
-    desc: r.player + " " + (r.side === "over" ? "Over " : "Under ") + r.point + " " + (MNAME[r.market] || r.market),
-    book: r.bookTitle, price: r.price, stake: r.stake, edge: r.edge, result: "open" });
+    desc: r.market === "h2h" ? betLabel(r) + " (" + r.game + ")" : r.player + " " + betLabel(r) + " " + (MNAME[r.market] || r.market),
+    book: r.bookTitle, price: r.price, stake: r.stake, edge: r.edge, result: "open",
+    eventId: r.eventId, start: r.start, market: r.market, player: r.player, point: r.point, side: r.side, bookKey: r.book });
   store.set("log", log); renderLog();
   e.target.textContent = "Logged"; e.target.disabled = true;
 });
 
 // ---- bet log ----
+// closing snapshots are saved next to this page by the scheduled job, one file per game
+var closing = {};
+function loadClosing(b){
+  if (!b.eventId || closing[b.eventId] !== undefined) return;
+  if (b.start && Date.parse(b.start) > Date.now()) return; // not started yet, nothing to compare
+  closing[b.eventId] = "loading";
+  fetch("data/closing/" + encodeURIComponent(b.eventId) + ".json", {cache: "no-store"})
+    .then(function(res){ return res.ok ? res.json() : null; })
+    .then(function(d){ closing[b.eventId] = d; renderLog(); }, function(){ closing[b.eventId] = null; renderLog(); });
+}
+function vsClose(b){
+  if (!b.eventId) return {text: "n/a"};
+  if (b.start && Date.parse(b.start) > Date.now()) return {text: "after start"};
+  var snap = closing[b.eventId];
+  if (snap === undefined || snap === "loading") return {text: "…"};
+  if (!snap) return {text: "not saved"};
+  var c = closingFor(b, snap);
+  if (c.missing) return {text: "not saved"};
+  if (c.clv == null) return {text: "line moved" + (c.movedTo != null ? " to " + c.movedTo : "")};
+  var pct = (c.clv >= 0 ? "+" : "\u2212") + Math.abs(c.clv*100).toFixed(1) + "%";
+  return {text: pct, sub: c.closePrice != null ? "closed " + fmtAm(c.closePrice) : "", clv: c.clv};
+}
 function renderLog(){
   $("logEmpty").hidden = log.length > 0;
-  var pl = 0, settled = 0;
+  var pl = 0, settled = 0, clvSum = 0, clvN = 0;
+  log.forEach(loadClosing);
   $("log").innerHTML = log.map(function(b){
+    var vc = vsClose(b);
+    if (vc.clv != null) { clvSum += vc.clv; clvN++; }
     if (b.result === "win") { pl += b.stake * (amToDec(b.price) - 1); settled++; }
     if (b.result === "loss") { pl -= b.stake; settled++; }
     var res = ["open","win","loss","push"].map(function(v){ return '<option value="'+v+'"'+(b.result===v?" selected":"")+'>'+v[0].toUpperCase()+v.slice(1)+'</option>'; }).join("");
     return '<tr><td class="n" style="text-align:left">'+esc(b.date)+'</td><td>'+esc(b.desc)+'</td><td>'+esc(b.book)+'</td><td class="n">'+fmtAm(b.price)+'</td><td class="n">$'+b.stake+'</td><td class="n">+'+(b.edge*100).toFixed(1)+'%</td>'
+      + '<td class="n'+(vc.clv != null ? (vc.clv >= 0 ? " pos" : " neg") : "")+'">'+esc(vc.text)+(vc.sub ? '<span class="sub">'+esc(vc.sub)+'</span>' : '')+'</td>'
       + '<td><select id="res_'+b.id+'" data-res="'+b.id+'" aria-label="Result">'+res+'</select></td><td><button class="sm" data-del="'+b.id+'">Remove</button></td></tr>';
   }).join("");
   var el = $("pl");
-  el.textContent = settled ? (pl >= 0 ? "+$" : "-$") + Math.abs(pl).toFixed(2) + " over " + settled + " settled" : "";
-  el.className = "pl " + (pl >= 0 ? "pos" : "neg");
+  el.textContent = (settled ? (pl >= 0 ? "+$" : "-$") + Math.abs(pl).toFixed(2) + " over " + settled + " settled" : "")
+    + (clvN ? (settled ? " · " : "") + "average vs close " + (clvSum >= 0 ? "+" : "\u2212") + Math.abs(clvSum/clvN*100).toFixed(1) + "% over " + clvN : "");
+  el.className = "pl " + ((settled ? pl : clvSum) >= 0 ? "pos" : "neg");
 }
 $("log").addEventListener("change", function(e){
   var id = e.target.getAttribute("data-res"); if (!id) return;
