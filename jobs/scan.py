@@ -1,7 +1,7 @@
 """Scan each NBA game once, about an hour before tip-off, and save the prices for the board.
 
 Saves the full odds response to data/scans/<event id>.json and keeps data/scans/index.json listing
-recent games. The board loads these when it opens and finds the bets itself, using your settings.
+every game scanned. The board loads these when it opens and finds the bets itself, using your settings.
 """
 import datetime as dt
 import json
@@ -47,9 +47,7 @@ def main():
             added += 1
             books = len(odds.get("bookmakers", []))
             print(f"Scanned {ev['away_team']} at {ev['home_team']}: {books} books. Credits left: {left}")
-    # keep the list short: games from the last day and a half
-    cutoff = now - dt.timedelta(hours=36)
-    index = [e for e in index if dt.datetime.fromisoformat(e["commence"].replace("Z", "+00:00")) > cutoff]
+    # the whole history stays listed: the board's track record compares every past scan with its close
     index.sort(key=lambda e: e["commence"])
     OUT.mkdir(parents=True, exist_ok=True)
     (OUT / "index.json").write_text(json.dumps(index, indent=1))

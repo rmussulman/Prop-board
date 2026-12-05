@@ -15,10 +15,10 @@ import urllib.request
 
 API = "https://api.the-odds-api.com/v4"
 BOOKS = "fanduel,draftkings,williamhill_us,betmgm,fanatics,espnbet,betrivers,hardrockbet"
-# Each market costs 1 credit per game per save. Kept short while on the free plan (500 credits a month).
-# After upgrading, add "player_threes" and "player_points_rebounds_assists" back here.
+# Each market costs 1 credit per game per save (the scan and the closing save each use this list).
 SPORTS = {
-    "basketball_nba": ["h2h", "player_points", "player_rebounds", "player_assists"],
+    "basketball_nba": ["h2h", "player_points", "player_rebounds", "player_assists",
+                       "player_threes", "player_points_rebounds_assists"],
 }
 WINDOW_MIN = int(os.environ.get("WINDOW_MIN", "25"))
 OUT = pathlib.Path(os.environ.get("DATA_DIR", "data/closing"))

@@ -159,6 +159,21 @@ pre{font:.8rem/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px 
 </section>
 
 <section>
+  <div class="sechead"><h2>Track record</h2><span class="pl" id="trackSum"></span></div>
+  <p class="hint">Every bet the automatic scans flagged, scored against the closing prices, whether or not you placed it. It uses your current settings, so changing the minimum edge or your books rescores the whole history.</p>
+  <p class="empty" id="trackMsg">Loading…</p>
+  <details id="trackBox" hidden>
+    <summary id="trackSummary">Show each pick</summary>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Game</th><th>Bet</th><th>Book</th><th class="n">Price</th><th class="n">Edge</th><th class="n">Vs close</th></tr></thead>
+        <tbody id="track"></tbody>
+      </table>
+    </div>
+  </details>
+</section>
+
+<section>
   <div class="sechead"><h2>Bet log</h2><span class="pl" id="pl"></span></div>
   <p class="hint">Log each bet you place and mark the result. <b>Vs close</b> fills in after the game starts: it is your bet's edge measured against the final prices before tip-off. A positive average over 50 or more bets is the early sign the board is finding real edges; profit takes far longer to mean anything.</p>
   <div class="scroll">
@@ -591,6 +606,7 @@ $("posted").addEventListener("click", function(){
 });
 
 function rerender(){
+  renderTrack();
   if (!lastEvents) return;
   var o = opts();
   var minEdge = o.minEdge; o.minEdge = -1;
@@ -721,8 +737,58 @@ function loadAuto(quiet){
     .catch(function(){ if (!quiet) status("Could not load automatic scans. They only work on your GitHub page, not on a saved copy of the file.", true); });
 }
 $("autoLoad").addEventListener("click", function(){ loadAuto(false); });
+
+// ---- track record: every past automatic scan, analyzed with current settings, scored against its close ----
+var trackGames = null;
+function loadTrack(){
+  fetch("data/scans/index.json", {cache: "no-store"})
+    .then(function(res){ if (!res.ok) throw 0; return res.json(); })
+    .then(function(index){
+      var now = Date.now(), since = now - 30*864e5;
+      var past = index.filter(function(e){ var t = Date.parse(e.commence); return t < now && t > since; });
+      return Promise.all(past.map(function(e){
+        var get = function(u){ return fetch(u, {cache: "no-store"}).then(function(r){ return r.ok ? r.json() : null; }, function(){ return null; }); };
+        return Promise.all([get("data/scans/" + encodeURIComponent(e.id) + ".json"), get("data/closing/" + encodeURIComponent(e.id) + ".json")])
+          .then(function(x){ return x[0] && x[1] ? {scan: x[0], close: x[1]} : null; });
+      }));
+    })
+    .then(function(games){ trackGames = games.filter(Boolean); renderTrack(); })
+    .catch(function(){ trackGames = []; $("trackMsg").textContent = "The track record only works on your GitHub page."; });
+}
+function renderTrack(){
+  if (!trackGames) return;
+  var o = opts(); o.now = null; o.sport = "nba";
+  var picks = [];
+  trackGames.forEach(function(g){
+    analyze([g.scan], o).forEach(function(r){
+      var c = closingFor({market: r.market, player: r.player, point: r.point, side: r.side, bookKey: r.book, price: r.price}, g.close);
+      picks.push({r: r, c: c});
+    });
+  });
+  var scored = picks.filter(function(p){ return p.c.clv != null; });
+  var sum = scored.reduce(function(s, p){ return s + p.c.clv; }, 0);
+  var beat = scored.filter(function(p){ return p.c.clv > 0; }).length;
+  var pct = function(e){ return (e >= 0 ? "+" : "\u2212") + Math.abs(e*100).toFixed(1) + "%"; };
+  if (!trackGames.length) $("trackMsg").textContent = "Nothing yet. A game shows up here once it has both an automatic scan and a closing save, so after tonight's first games start.";
+  else if (!scored.length) $("trackMsg").textContent = trackGames.length + " games checked, but no bets at your settings could be scored yet.";
+  else $("trackMsg").textContent = scored.length + " picks across " + trackGames.length + " games. Average vs close " + pct(sum/scored.length) + ". Beat the closing price on " + beat + " of " + scored.length + "."
+    + (scored.length < 50 ? " Under 50 picks, treat this as an early read." : "");
+  $("trackSum").textContent = scored.length ? pct(sum/scored.length) + " vs close" : "";
+  $("trackSum").className = "pl " + (sum >= 0 ? "pos" : "neg");
+  $("trackBox").hidden = !picks.length;
+  $("trackSummary").textContent = "Show each pick (" + picks.length + ")";
+  $("track").innerHTML = picks.map(function(p){
+    var r = p.r, c = p.c;
+    var vc = c.clv != null ? pct(c.clv) : c.movedTo != null ? "line moved to " + c.movedTo : "not saved";
+    return '<tr><td>'+esc(r.game)+'<span class="sub">'+esc(new Date(r.start).toLocaleDateString([], {month:"short", day:"numeric"}))+'</span></td>'
+      + '<td>'+(r.market === "h2h" ? "" : esc(r.player)+' ')+esc(betLabel(r))+'<span class="sub">'+esc(MNAME[r.market] || r.market)+'</span></td>'
+      + '<td>'+esc(r.bookTitle)+'</td><td class="n">'+fmtAm(r.price)+'</td><td class="n">'+pct(r.edge)+'</td>'
+      + '<td class="n'+(c.clv != null ? (c.clv >= 0 ? " pos" : " neg") : "")+'">'+esc(vc)+'</td></tr>';
+  }).join("");
+}
 renderLog(); updateCost();
 loadAuto(true);
+loadTrack();
 })();
 </script>
 </body>
