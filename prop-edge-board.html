@@ -74,6 +74,8 @@ td .sub{display:block;color:var(--muted);font-size:.8rem}
 details{font-size:.9rem;color:var(--muted)}
 details summary{cursor:pointer;color:var(--ink);font-weight:500}
 details p{max-width:75ch;margin:8px 0 0}
+h3{font:600 1rem/1.1 var(--display);letter-spacing:.08em;text-transform:uppercase;margin:0}
+.sim{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:6px}
 pre{font:.8rem/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:10px;margin:8px 0;overflow-x:auto;white-space:pre}
 [hidden]{display:none!important}
 </style>
@@ -160,13 +162,18 @@ pre{font:.8rem/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px 
 
 <section>
   <div class="sechead"><h2>Track record</h2><span class="pl" id="trackSum"></span></div>
-  <p class="hint">Every bet the automatic scans flagged, scored against the closing prices, whether or not you placed it. It uses your current settings, so changing the minimum edge or your books rescores the whole history.</p>
+  <p class="hint">Every bet the automatic scans flagged, scored against the closing prices and graded against the final box score, whether or not you placed it. It uses your current settings, so changing the minimum edge or your books rescores the whole history.</p>
   <p class="empty" id="trackMsg">Loading…</p>
+  <div id="simBox" class="sim" hidden>
+    <div class="sechead"><h3>If you bet $25 on every pick</h3><span class="pl" id="simBank"></span></div>
+    <p class="hint">Starting from a $500 bankroll, in the order the games were played. Pushes and props where the player sat out return the stake, as the books do.</p>
+    <p class="empty" id="simMsg"></p>
+  </div>
   <details id="trackBox" hidden>
     <summary id="trackSummary">Show each pick</summary>
     <div class="scroll">
       <table>
-        <thead><tr><th>Game</th><th>Bet</th><th>Book</th><th class="n">Price</th><th class="n">Edge</th><th class="n">Vs close</th></tr></thead>
+        <thead><tr><th>Game</th><th>Bet</th><th>Book</th><th class="n">Price</th><th class="n">Edge</th><th class="n">Vs close</th><th>Result ($25)</th><th class="n">Bankroll</th></tr></thead>
         <tbody id="track"></tbody>
       </table>
     </div>
@@ -240,6 +247,32 @@ function closingFor(bet, snap){
   var pOver = same.reduce(function(s, l){ var io = 1/amToDec(l[4]), iu = 1/amToDec(l[5]); return s + io/(io+iu); }, 0) / same.length;
   var p = bet.side === "over" ? pOver : 1 - pOver;
   return {clv: p*amToDec(bet.price) - 1, closePrice: closePrice, n: same.length};
+}
+
+// Grade a pick against the final box score. Returns "win", "loss", "push" or "void" (player did not play), or null if no result yet.
+function normName(n){
+  return String(n).normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9 ]/g, " ")
+    .split(/\s+/).filter(function(w){ return w && ["jr","sr","ii","iii","iv","v"].indexOf(w) < 0; }).join(" ");
+}
+var STAT = {
+  player_points: ["pts"], player_rebounds: ["reb"], player_assists: ["ast"], player_threes: ["threes"],
+  player_points_rebounds_assists: ["pts","reb","ast"], player_points_rebounds: ["pts","reb"],
+  player_points_assists: ["pts","ast"], player_rebounds_assists: ["reb","ast"],
+  player_blocks: ["blk"], player_steals: ["stl"], player_turnovers: ["to"]
+};
+function gradePick(pick, result){
+  if (!result) return null;
+  if (pick.market === "h2h") {
+    if (result.away_score === result.home_score) return "push";
+    var awayWon = result.away_score > result.home_score;
+    return (pick.side === "over") === awayWon ? "win" : "loss";
+  }
+  var keys = STAT[pick.market]; if (!keys) return null;
+  var p = (result.players || {})[normName(pick.player)];
+  if (!p) return "void";
+  var v = keys.reduce(function(s, k){ return s + (p[k] || 0); }, 0);
+  if (v === pick.point) return "push";
+  return (v > pick.point) === (pick.side === "over") ? "win" : "loss";
 }
 
 // events: array of Odds API event-odds responses (american odds).
@@ -748,8 +781,9 @@ function loadTrack(){
       var past = index.filter(function(e){ var t = Date.parse(e.commence); return t < now && t > since; });
       return Promise.all(past.map(function(e){
         var get = function(u){ return fetch(u, {cache: "no-store"}).then(function(r){ return r.ok ? r.json() : null; }, function(){ return null; }); };
-        return Promise.all([get("data/scans/" + encodeURIComponent(e.id) + ".json"), get("data/closing/" + encodeURIComponent(e.id) + ".json")])
-          .then(function(x){ return x[0] && x[1] ? {scan: x[0], close: x[1]} : null; });
+        return Promise.all([get("data/scans/" + encodeURIComponent(e.id) + ".json"), get("data/closing/" + encodeURIComponent(e.id) + ".json"),
+                            get("data/results/" + encodeURIComponent(e.id) + ".json")])
+          .then(function(x){ return x[0] ? {scan: x[0], close: x[1], result: x[2]} : null; });
       }));
     })
     .then(function(games){ trackGames = games.filter(Boolean); renderTrack(); })
@@ -761,21 +795,42 @@ function renderTrack(){
   var picks = [];
   trackGames.forEach(function(g){
     analyze([g.scan], o).forEach(function(r){
-      var c = closingFor({market: r.market, player: r.player, point: r.point, side: r.side, bookKey: r.book, price: r.price}, g.close);
-      picks.push({r: r, c: c});
+      var c = g.close ? closingFor({market: r.market, player: r.player, point: r.point, side: r.side, bookKey: r.book, price: r.price}, g.close) : {};
+      picks.push({r: r, c: c, g: gradePick(r, g.result)});
     });
   });
+  // $25 flat on every pick, in the order the games started, from a $500 bankroll
+  picks.sort(function(a, b){ return a.r.start < b.r.start ? -1 : a.r.start > b.r.start ? 1 : b.r.edge - a.r.edge; });
+  var bank = 500, rec = {win:0, loss:0, push:0, void:0}, risked = 0;
+  picks.forEach(function(p){
+    if (!p.g) return;
+    rec[p.g]++;
+    if (p.g === "win") { p.pl = 25 * (amToDec(p.r.price) - 1); risked += 25; }
+    else if (p.g === "loss") { p.pl = -25; risked += 25; }
+    else p.pl = 0;
+    bank += p.pl; p.bank = bank;
+  });
+  var graded = rec.win + rec.loss;
+  var money = function(v){ return (v < 0 ? "\u2212$" : "$") + Math.abs(v).toFixed(2); };
+  $("simMsg").textContent = graded || rec.push || rec.void
+    ? "Record " + rec.win + "\u2013" + rec.loss + (rec.push ? ", " + rec.push + " push" + (rec.push === 1 ? "" : "es") : "") + (rec.void ? ", " + rec.void + " void (player sat)" : "")
+      + ". Profit " + (bank >= 500 ? "+" : "") + money(bank - 500) + (risked ? " on " + money(risked) + " bet (" + ((bank-500)/risked*100 >= 0 ? "+" : "\u2212") + Math.abs((bank-500)/risked*100).toFixed(1) + "% return)" : "") + "."
+    : "No graded picks yet. Results are saved overnight, after each night's games finish.";
+  $("simBank").textContent = money(bank);
+  $("simBank").className = "pl " + (bank >= 500 ? "pos" : "neg");
   var scored = picks.filter(function(p){ return p.c.clv != null; });
   var sum = scored.reduce(function(s, p){ return s + p.c.clv; }, 0);
   var beat = scored.filter(function(p){ return p.c.clv > 0; }).length;
   var pct = function(e){ return (e >= 0 ? "+" : "\u2212") + Math.abs(e*100).toFixed(1) + "%"; };
-  if (!trackGames.length) $("trackMsg").textContent = "Nothing yet. A game shows up here once it has both an automatic scan and a closing save, so after tonight's first games start.";
-  else if (!scored.length) $("trackMsg").textContent = trackGames.length + " games checked, but no bets at your settings could be scored yet.";
+  if (!trackGames.length) $("trackMsg").textContent = "Nothing yet. A game shows up here once its automatic scan is saved and the game has started, so after tonight's first tip-off.";
+  else if (!picks.length) $("trackMsg").textContent = trackGames.length + " games checked. None had a bet at your settings.";
+  else if (!scored.length) $("trackMsg").textContent = picks.length + " picks across " + trackGames.length + " games. Vs close fills in once each game's closing prices are saved.";
   else $("trackMsg").textContent = scored.length + " picks across " + trackGames.length + " games. Average vs close " + pct(sum/scored.length) + ". Beat the closing price on " + beat + " of " + scored.length + "."
     + (scored.length < 50 ? " Under 50 picks, treat this as an early read." : "");
   $("trackSum").textContent = scored.length ? pct(sum/scored.length) + " vs close" : "";
   $("trackSum").className = "pl " + (sum >= 0 ? "pos" : "neg");
   $("trackBox").hidden = !picks.length;
+  $("simBox").hidden = !trackGames.length;
   $("trackSummary").textContent = "Show each pick (" + picks.length + ")";
   $("track").innerHTML = picks.map(function(p){
     var r = p.r, c = p.c;
@@ -783,7 +838,9 @@ function renderTrack(){
     return '<tr><td>'+esc(r.game)+'<span class="sub">'+esc(new Date(r.start).toLocaleDateString([], {month:"short", day:"numeric"}))+'</span></td>'
       + '<td>'+(r.market === "h2h" ? "" : esc(r.player)+' ')+esc(betLabel(r))+'<span class="sub">'+esc(MNAME[r.market] || r.market)+'</span></td>'
       + '<td>'+esc(r.bookTitle)+'</td><td class="n">'+fmtAm(r.price)+'</td><td class="n">'+pct(r.edge)+'</td>'
-      + '<td class="n'+(c.clv != null ? (c.clv >= 0 ? " pos" : " neg") : "")+'">'+esc(vc)+'</td></tr>';
+      + '<td class="n'+(c.clv != null ? (c.clv >= 0 ? " pos" : " neg") : "")+'">'+esc(vc)+'</td>'
+      + '<td class="'+(p.g === "win" ? "pos" : p.g === "loss" ? "neg" : "")+'">'+(p.g ? p.g[0].toUpperCase() + p.g.slice(1) + (p.pl ? '<span class="sub">'+(p.pl > 0 ? "+" : "\u2212")+'$'+Math.abs(p.pl).toFixed(2)+'</span>' : '') : "Pending")+'</td>'
+      + '<td class="n">'+(p.bank != null ? "$" + p.bank.toFixed(2) : "")+'</td></tr>';
   }).join("");
 }
 renderLog(); updateCost();
