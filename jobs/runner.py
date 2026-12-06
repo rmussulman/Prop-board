@@ -1,0 +1,140 @@
+"""Game-day runner: stays awake through the evening and does each game's work on time.
+
+GitHub's scheduled timer can skip or delay runs by hours, so instead of many short scheduled runs,
+one run stays up and checks the schedule every few minutes:
+  - about an hour before tip-off (70 to 2 minutes before): scan the game once for the board
+  - in the last 12 minutes before tip-off: save the closing prices once
+It saves results for finished games when it starts, exits when no game is within 3 hours, and
+starts a fresh copy of itself before GitHub's 6-hour limit if games are still to come.
+"""
+import datetime as dt
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+import urllib.request
+
+sys.path.insert(0, os.path.dirname(__file__))
+import closing_lines as cl  # noqa: E402
+import results  # noqa: E402
+
+SCANS = pathlib.Path("data/scans")
+CLOSING = pathlib.Path("data/closing")
+SCAN_FROM_MIN, SCAN_TO_MIN = 2, 70
+CLOSE_WITHIN_MIN = 12
+IDLE_EXIT_HOURS = 3
+POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "240"))
+RUN_LIMIT = dt.timedelta(hours=5, minutes=40)
+
+
+def now():
+    return dt.datetime.now(dt.timezone.utc)
+
+
+def parse(t):
+    return dt.datetime.fromisoformat(t.replace("Z", "+00:00"))
+
+
+def git_save(message):
+    def run(*args):
+        return subprocess.run(["git", *args], capture_output=True, text=True)
+    run("add", "data")
+    if run("diff", "--cached", "--quiet").returncode == 0:
+        return
+    run("-c", "user.name=prop-board-bot", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
+        "commit", "-q", "-m", f"{message} {now().strftime('%Y-%m-%dT%H:%MZ')}")
+    for _ in range(4):
+        run("pull", "-q", "--rebase")
+        if run("push", "-q").returncode == 0:
+            return
+        time.sleep(10)
+    print("Could not push this save; it will go up with the next one.")
+
+
+def load_index():
+    try:
+        return json.loads((SCANS / "index.json").read_text())
+    except (OSError, ValueError):
+        return []
+
+
+def scan(ev, sport, markets, index):
+    odds, left = cl.get(f"/sports/{sport}/events/{ev['id']}/odds", bookmakers=cl.BOOKS,
+                        markets=",".join(markets), oddsFormat="american")
+    if not odds:
+        return False
+    SCANS.mkdir(parents=True, exist_ok=True)
+    (SCANS / f"{ev['id']}.json").write_text(json.dumps(odds, separators=(",", ":")))
+    index.append({"id": ev["id"], "sport": sport, "away": ev["away_team"], "home": ev["home_team"],
+                  "commence": ev["commence_time"], "captured": cl.iso(now())})
+    index.sort(key=lambda e: e["commence"])
+    (SCANS / "index.json").write_text(json.dumps(index, indent=1))
+    print(f"Scanned {ev['away_team']} at {ev['home_team']}: {len(odds.get('bookmakers', []))} books. Credits left: {left}")
+    return True
+
+
+def close(ev, sport, markets):
+    odds, left = cl.get(f"/sports/{sport}/events/{ev['id']}/odds", bookmakers=cl.BOOKS,
+                        markets=",".join(markets), oddsFormat="american")
+    if not odds:
+        return False
+    snap = {"id": ev["id"], "sport": sport, "away": ev["away_team"], "home": ev["home_team"],
+            "commence": ev["commence_time"], "captured": cl.iso(now()), "lines": cl.compact(odds)}
+    CLOSING.mkdir(parents=True, exist_ok=True)
+    (CLOSING / f"{ev['id']}.json").write_text(json.dumps(snap, separators=(",", ":")))
+    print(f"Closing prices for {ev['away_team']} at {ev['home_team']}: {len(snap['lines'])} lines. Credits left: {left}")
+    return True
+
+
+def start_next_run():
+    repo, token = os.environ.get("GITHUB_REPOSITORY"), os.environ.get("GITHUB_TOKEN")
+    if not repo or not token:
+        return
+    req = urllib.request.Request(f"https://api.github.com/repos/{repo}/actions/workflows/runner.yml/dispatches",
+                                 data=json.dumps({"ref": "main"}).encode(), method="POST",
+                                 headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+    urllib.request.urlopen(req, timeout=30)
+    print("Started a fresh run for the rest of tonight's games.")
+
+
+def main():
+    if not os.environ.get("ODDS_API_KEY"):
+        sys.exit("The ODDS_API_KEY secret is missing. Add it under Settings > Secrets and variables > Actions.")
+    began = now()
+    try:
+        results.main()
+        git_save("Results")
+    except Exception as e:  # results are a bonus here; the overnight job retries
+        print(f"Results step skipped: {e}")
+    while True:
+        t = now()
+        index = load_index()
+        scanned = {e["id"] for e in index}
+        upcoming = []
+        changed = False
+        for sport, markets in cl.SPORTS.items():
+            events, _ = cl.get(f"/sports/{sport}/events", commenceTimeFrom=cl.iso(t),
+                               commenceTimeTo=cl.iso(t + dt.timedelta(hours=IDLE_EXIT_HOURS)))  # free call
+            for ev in events or []:
+                mins = (parse(ev["commence_time"]) - t).total_seconds() / 60
+                upcoming.append(mins)
+                if SCAN_FROM_MIN < mins <= SCAN_TO_MIN and ev["id"] not in scanned:
+                    changed |= scan(ev, sport, markets, index)
+                if 0 < mins <= CLOSE_WITHIN_MIN and not cl.already_closing(CLOSING / f"{ev['id']}.json", ev["commence_time"]):
+                    changed |= close(ev, sport, markets)
+        if changed:
+            git_save("Game-day saves")
+        if not upcoming:
+            print(f"No games in the next {IDLE_EXIT_HOURS} hours. Done for now.")
+            return
+        if now() - began > RUN_LIMIT:
+            start_next_run()
+            return
+        print(f"{cl.iso(t)}: next tip-off in {min(upcoming):.0f} min. Checking again in {POLL_SECONDS // 60} min.")
+        time.sleep(POLL_SECONDS)
+
+
+if __name__ == "__main__":
+    main()

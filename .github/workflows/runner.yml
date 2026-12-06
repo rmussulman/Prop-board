@@ -1,0 +1,31 @@
+name: Game-day runner
+
+on:
+  schedule:
+    # Several chances a day to start, because GitHub's timer often skips or delays runs.
+    # Each run stays up while games are within 3 hours, so one start covers the evening.
+    - cron: "3 15,16,17,18,19,20,21,22,23,0,1,2,3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: game-day-runner
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Scan and save closing prices on time
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python jobs/runner.py

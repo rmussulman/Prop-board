@@ -44,12 +44,12 @@ def iso(t):
 
 
 def already_closing(path, commence):
-    """True when a save exists that was taken within 30 minutes of tip-off."""
+    """True when a save exists that was taken within 20 minutes of tip-off."""
     try:
         snap = json.loads(path.read_text())
         start = dt.datetime.fromisoformat(commence.replace("Z", "+00:00"))
         taken = dt.datetime.fromisoformat(snap["captured"].replace("Z", "+00:00"))
-        return start - taken <= dt.timedelta(minutes=30)
+        return start - taken <= dt.timedelta(minutes=20)
     except (OSError, ValueError, KeyError):
         return False
 

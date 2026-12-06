@@ -1,9 +1,7 @@
 name: Scan games before tip-off
 
 on:
-  schedule:
-    # every 15 minutes from 9am to 11pm Central (15:00-04:59 UTC)
-    - cron: "7,22,37,52 15-23,0-4 * * *"
+  # manual only; the game-day runner does this on a schedule
   workflow_dispatch:
     inputs:
       latest_minutes:
