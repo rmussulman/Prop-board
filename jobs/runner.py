@@ -18,7 +18,9 @@ import time
 import urllib.request
 
 sys.path.insert(0, os.path.dirname(__file__))
+import boxscores  # noqa: E402
 import closing_lines as cl  # noqa: E402
+import project  # noqa: E402
 import results  # noqa: E402
 
 SCANS = pathlib.Path("data/scans")
@@ -73,6 +75,11 @@ def scan(ev, sport, markets, index):
     index.sort(key=lambda e: e["commence"])
     (SCANS / "index.json").write_text(json.dumps(index, indent=1))
     print(f"Scanned {ev['away_team']} at {ev['home_team']}: {len(odds.get('bookmakers', []))} books. Credits left: {left}")
+    try:  # the model's projections for the same game, with the injury report as of now
+        proj = project.save(ev["id"], ev["away_team"], ev["home_team"])
+        print(f"  Projected {len(proj['players'])} players; listed out: {', '.join(o['name'] for o in proj['out']) or 'none'}")
+    except Exception as e:
+        print(f"  Projections skipped: {e}")
     return True
 
 
@@ -104,11 +111,12 @@ def main():
     if not os.environ.get("ODDS_API_KEY"):
         sys.exit("The ODDS_API_KEY secret is missing. Add it under Settings > Secrets and variables > Actions.")
     began = now()
-    try:
-        results.main()
-        git_save("Results")
-    except Exception as e:  # results are a bonus here; the overnight job retries
-        print(f"Results step skipped: {e}")
+    for step, name in ((results.main, "Results"), (boxscores.main, "Box scores")):
+        try:  # bonus steps; their own daily jobs retry
+            step()
+            git_save(name)
+        except Exception as e:
+            print(f"{name} step skipped: {e}")
     while True:
         t = now()
         index = load_index()
@@ -123,6 +131,13 @@ def main():
                 upcoming.append(mins)
                 if SCAN_FROM_MIN < mins <= SCAN_TO_MIN and ev["id"] not in scanned:
                     changed |= scan(ev, sport, markets, index)
+                elif ev["id"] in scanned and mins > 0 and not (project.OUT / f"{ev['id']}.json").exists():
+                    try:  # scanned before projections existed: add them now (no credits used)
+                        project.save(ev["id"], ev["away_team"], ev["home_team"])
+                        print(f"Added projections for {ev['away_team']} at {ev['home_team']}")
+                        changed = True
+                    except Exception as e:
+                        print(f"Projections skipped: {e}")
                 if 0 < mins <= CLOSE_WITHIN_MIN and not cl.already_closing(CLOSING / f"{ev['id']}.json", ev["commence_time"]):
                     changed |= close(ev, sport, markets)
         if changed:

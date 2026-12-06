@@ -109,6 +109,9 @@ pre{font:.8rem/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px 
     <label class="f" for="minEdge">Minimum edge (%)
       <input type="number" id="minEdge" min="0" max="20" step="0.5" value="2">
     </label>
+    <label class="f" for="modelEdge">Model minimum edge (%)
+      <input type="number" id="modelEdge" min="0" max="40" step="1" value="6">
+    </label>
     <label class="f" for="minBooks">Other books required
       <input type="number" id="minBooks" min="2" max="7" step="1" value="3">
     </label>
@@ -161,7 +164,22 @@ pre{font:.8rem/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px 
 </section>
 
 <section>
+  <div class="sechead"><h2>Model picks</h2><span class="hint" id="modelMeta"></span></div>
+  <p class="hint">Props where the projection model gives a better chance than the book is paying for, by at least your model minimum edge. Projections use each player's recent minutes and production, the opponent, pace, rest and who is listed out. The model is new: check its line in the Track record before betting these.</p>
+  <div class="scroll">
+    <table>
+      <thead><tr><th>Player</th><th>Bet</th><th>Book</th><th class="n">Price</th><th class="n">Projection</th><th class="n">Model</th><th class="n">Market</th><th class="n">Edge</th><th class="n">Stake</th><th></th></tr></thead>
+      <tbody id="modelBoard"></tbody>
+    </table>
+  </div>
+  <p class="empty" id="modelEmpty">Model picks appear with the automatic scans, about an hour before each game.</p>
+</section>
+
+<section>
   <div class="sechead"><h2>Track record</h2><span class="pl" id="trackSum"></span></div>
+  <label class="f" for="trackSet" style="max-width:260px">Picks to show
+    <select id="trackSet"><option value="price">Price check (the Board)</option><option value="model">Model picks</option></select>
+  </label>
   <p class="hint">Every bet the automatic scans flagged, scored against the closing prices and graded against the final box score, whether or not you placed it. It uses your current settings, so changing the minimum edge or your books rescores the whole history.</p>
   <p class="empty" id="trackMsg">Loading…</p>
   <div id="simBox" class="sim" hidden>
@@ -273,6 +291,69 @@ function gradePick(pick, result){
   var v = keys.reduce(function(s, k){ return s + (p[k] || 0); }, 0);
   if (v === pick.point) return "push";
   return (v > pick.point) === (pick.side === "over") ? "win" : "loss";
+}
+
+// ---- projection model ----
+// Chance a stat finishes at or under k, for a count with the projected mean and spread
+// (negative binomial with variance c^2 * mean; Poisson when c <= 1).
+function countCdf(k, mu, c){
+  if (k < 0) return 0;
+  var v = c*c*mu, sum = 0, pmf, i;
+  if (v <= mu * 1.0001) { pmf = Math.exp(-mu); for (i = 0; i <= k; i++) { if (i) pmf *= mu / i; sum += pmf; } return Math.min(1, sum); }
+  var r = mu*mu / (v - mu), q = mu / (r + mu);
+  pmf = Math.pow(1 - q, r);
+  for (i = 0; i <= k; i++) { if (i) pmf *= (i - 1 + r) / i * q; sum += pmf; }
+  return Math.min(1, sum);
+}
+function modelLine(market, player, model){
+  var keys = STAT[market];
+  if (!keys || !model || keys.some(function(k){ return ["pts","reb","ast","threes"].indexOf(k) < 0; })) return null;
+  var p = (model.players || {})[normName(player)];
+  if (!p) return null;
+  var mu = 0, v = 0;
+  keys.forEach(function(k){ mu += p[k]; v += Math.pow((model.spread || {})[k] || 1.5, 2) * p[k]; });
+  if (keys.length > 1) v *= 1.3; // combined stats rise and fall together
+  return mu > 0 ? {mu: mu, c: Math.sqrt(v / mu), min: p.min, status: p.status} : null;
+}
+function modelOver(line, ml){ return 1 - countCdf(Math.floor(line), ml.mu, ml.c); }
+// Props where the model's chance beats a book's price by opts.modelMinEdge. One pick per player, stat and side.
+function modelPicks(ev, model, opts){
+  if (!model) return [];
+  var lines = {};
+  (ev.bookmakers || []).forEach(function(bk){ (bk.markets || []).forEach(function(m){
+    if (!STAT[m.key]) return;
+    (m.outcomes || []).forEach(function(o){
+      if (o.point == null || !o.description) return;
+      var side = o.name === "Over" ? "over" : o.name === "Under" ? "under" : null; if (!side) return;
+      var k = m.key + "|" + o.description + "|" + o.point;
+      var L = lines[k] || (lines[k] = {market: m.key, player: o.description, point: o.point, books: {}});
+      (L.books[bk.key] || (L.books[bk.key] = {title: bk.title}))[side] = o.price;
+    });
+  }); });
+  var best = {};
+  Object.keys(lines).forEach(function(k){
+    var L = lines[k], ml = modelLine(L.market, L.player, model); if (!ml) return;
+    var pOver = modelOver(L.point, ml);
+    var full = Object.keys(L.books).filter(function(b){ return L.books[b].over != null && L.books[b].under != null; });
+    var mkt = full.length ? full.reduce(function(s, b){ var io = 1/amToDec(L.books[b].over), iu = 1/amToDec(L.books[b].under); return s + io/(io+iu); }, 0) / full.length : null;
+    opts.myBooks.forEach(function(bkey){
+      var B = L.books[bkey]; if (!B) return;
+      ["over","under"].forEach(function(side){
+        if (typeof B[side] !== "number") return;
+        var p = side === "over" ? pOver : 1 - pOver, d = amToDec(B[side]), edge = p*d - 1;
+        if (edge < opts.modelMinEdge) return;
+        var key = L.market + "|" + L.player + "|" + side;
+        if (best[key] && best[key].edge >= edge) return;
+        var f = Math.max(0, Math.min(edge/(d-1) * opts.kelly * 0.5, opts.maxStake)); // half size: the model is unproven
+        best[key] = {game: ev.away_team + " at " + ev.home_team, start: ev.commence_time, away: ev.away_team, home: ev.home_team,
+          eventId: ev.id, market: L.market, player: L.player, point: L.point, side: side, book: bkey, bookTitle: B.title,
+          price: B[side], proj: ml.mu, projMin: ml.min, status: ml.status, modelProb: p, fairProb: p, fairPrice: probToAm(p),
+          marketProb: mkt == null ? null : (side === "over" ? mkt : 1 - mkt), edge: edge,
+          stake: Math.round(opts.bankroll * f), kind: "model", others: []};
+      });
+    });
+  });
+  return Object.keys(best).map(function(k){ return best[k]; }).sort(function(a, b){ return b.edge - a.edge; });
 }
 
 // events: array of Odds API event-odds responses (american odds).
@@ -430,7 +511,7 @@ var store = {
   get:function(k,d){ try{ var v = localStorage.getItem("peb."+k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
   set:function(k,v){ try{ localStorage.setItem("peb."+k, JSON.stringify(v)); }catch(e){} }
 };
-var lastEvents = null, isSample = false, isAuto = false, lastRows = [], log = store.get("log", []);
+var lastEvents = null, isSample = false, isAuto = false, lastRows = [], log = store.get("log", []), modelByEvent = {}, modelRows = [];
 
 // ---- build controls ----
 function chips(el, list, saved, name){
@@ -451,7 +532,7 @@ $("sport").addEventListener("change", function(){
   $("selAll").hidden = $("selNone").hidden = $("posted").hidden = true;
   status("Switched to " + SPORTS[sport()].name + ". Load games to start."); updateCost();
 });
-["apiKey","bankroll","kelly","minEdge","minBooks","maxStake"].forEach(function(id){
+["apiKey","bankroll","kelly","minEdge","modelEdge","minBooks","maxStake"].forEach(function(id){
   var v = store.get(id, null); if (v != null) $(id).value = v;
   $(id).addEventListener("change", function(){ store.set(id, $(id).value); rerender(); updateCost(); });
 });
@@ -465,6 +546,7 @@ function opts(){
   return { myBooks: checked($("myBooks")), minBooks: Math.max(2, +$("minBooks").value || 3),
     minEdge: (+$("minEdge").value || 0)/100, bankroll: +$("bankroll").value || 0,
     kelly: +$("kelly").value || 0.25, maxStake: (+$("maxStake").value || 2)/100,
+    modelMinEdge: (+$("modelEdge").value || 6)/100,
     now: isSample || isAuto ? null : Date.now(), staleMin: 45, sport: isSample ? "nfl" : sport() };
 }
 function updateCost(){
@@ -638,8 +720,38 @@ $("posted").addEventListener("click", function(){
   next();
 });
 
+function renderModel(){
+  var o = opts(), pct = function(e){ return (e >= 0 ? "+" : "\u2212") + Math.abs(e*100).toFixed(1) + "%"; };
+  modelRows = [];
+  if (isAuto && lastEvents) lastEvents.forEach(function(ev){ modelRows = modelRows.concat(modelPicks(ev, modelByEvent[ev.id], o)); });
+  modelRows.sort(function(a, b){ return b.edge - a.edge; });
+  var have = isAuto && lastEvents && lastEvents.some(function(ev){ return modelByEvent[ev.id]; });
+  $("modelEmpty").hidden = modelRows.length > 0;
+  $("modelEmpty").textContent = !have ? "Model picks appear with the automatic scans, about an hour before each game."
+    : "No props beat your model minimum edge of " + (+$("modelEdge").value) + "% right now.";
+  $("modelMeta").textContent = modelRows.length ? modelRows.length + " picks" : "";
+  $("modelBoard").innerHTML = modelRows.map(function(r, i){
+    var unit = {player_points:"pts", player_rebounds:"reb", player_assists:"ast", player_threes:"3s"}[r.market] || "";
+    return '<tr><td>'+esc(r.player)+'<span class="sub">'+esc(MNAME[r.market] || r.market)+' · '+esc(r.game)+(r.status ? ' · '+esc(r.status) : '')+'</span></td>'
+      + '<td>'+esc(betLabel(r))+'</td><td>'+esc(r.bookTitle)+'</td><td class="n">'+fmtAm(r.price)+'</td>'
+      + '<td class="n">'+r.proj.toFixed(1)+(unit ? ' '+unit : '')+'<span class="sub">'+Math.round(r.projMin)+' min</span></td>'
+      + '<td class="n">'+(r.modelProb*100).toFixed(0)+'%</td>'
+      + '<td class="n">'+(r.marketProb == null ? "n/a" : (r.marketProb*100).toFixed(0)+'%')+'</td>'
+      + '<td class="n"><span class="pill'+(r.edge >= 0.15 ? " warn" : "")+'">'+pct(r.edge)+'</span></td>'
+      + '<td class="n">$'+r.stake+'</td>'
+      + '<td><button class="sm" data-mlog="'+i+'">Log bet</button></td></tr>';
+  }).join("");
+}
+$("modelBoard").addEventListener("click", function(e){
+  var i = e.target.getAttribute && e.target.getAttribute("data-mlog"); if (i == null) return;
+  addToLog(modelRows[+i]); e.target.textContent = "Logged"; e.target.disabled = true;
+});
+$("trackSet").value = store.get("trackSet", "price") === "model" ? "model" : "price";
+$("trackSet").addEventListener("change", function(){ store.set("trackSet", $("trackSet").value); renderTrack(); });
+
 function rerender(){
   renderTrack();
+  renderModel();
   if (!lastEvents) return;
   var o = opts();
   var minEdge = o.minEdge; o.minEdge = -1;
@@ -670,7 +782,9 @@ function rerender(){
   buildDiag();
   $("board").innerHTML = shown.map(function(r, i){
     var big = r.edge >= 0.08;
-    return '<tr><td>'+(r.market === "h2h" ? esc(r.game)+'<span class="sub">Moneyline</span>' : esc(r.player)+'<span class="sub">'+esc(MNAME[r.market] || r.market)+' · '+esc(r.game)+'</span>')+'</td>'
+    var ml = r.market !== "h2h" && isAuto ? modelLine(r.market, r.player, modelByEvent[r.eventId]) : null;
+    var mnote = ml ? ' · model ' + ml.mu.toFixed(1) + ', ' + Math.round((r.side === "over" ? modelOver(r.point, ml) : 1 - modelOver(r.point, ml))*100) + '%' : '';
+    return '<tr><td>'+(r.market === "h2h" ? esc(r.game)+'<span class="sub">Moneyline</span>' : esc(r.player)+'<span class="sub">'+esc(MNAME[r.market] || r.market)+' · '+esc(r.game)+esc(mnote)+'</span>')+'</td>'
       + '<td>'+esc(betLabel(r))+(r.estimated ? '<span class="sub">Others are at '+r.marketPoint+' · estimate</span>' : '')+'</td>'
       + '<td>'+esc(r.bookTitle)+'</td>'
       + '<td class="n">'+fmtAm(r.price)+'</td>'
@@ -681,14 +795,16 @@ function rerender(){
       + '<td>'+(isSample || isMiss ? "" : '<button class="sm" data-log="'+i+'">Log bet</button>')+'</td></tr>';
   }).join("");
 }
-$("board").addEventListener("click", function(e){
-  var i = e.target.getAttribute && e.target.getAttribute("data-log"); if (i == null) return;
-  var r = lastRows[+i];
+function addToLog(r){
   log.unshift({ id: Date.now(), date: new Date().toISOString().slice(0,10),
-    desc: r.market === "h2h" ? betLabel(r) + " (" + r.game + ")" : r.player + " " + betLabel(r) + " " + (MNAME[r.market] || r.market),
+    desc: (r.market === "h2h" ? betLabel(r) + " (" + r.game + ")" : r.player + " " + betLabel(r) + " " + (MNAME[r.market] || r.market)) + (r.kind === "model" ? " [model]" : ""),
     book: r.bookTitle, price: r.price, stake: r.stake, edge: r.edge, result: "open",
     eventId: r.eventId, start: r.start, market: r.market, player: r.player, point: r.point, side: r.side, bookKey: r.book });
   store.set("log", log); renderLog();
+}
+$("board").addEventListener("click", function(e){
+  var i = e.target.getAttribute && e.target.getAttribute("data-log"); if (i == null) return;
+  addToLog(lastRows[+i]);
   e.target.textContent = "Logged"; e.target.disabled = true;
 });
 
@@ -754,9 +870,10 @@ function loadAuto(quiet){
       var now = Date.now();
       var upcoming = index.filter(function(e){ return Date.parse(e.commence) > now; });
       if (!upcoming.length) { if (!quiet) status("No automatic scans for upcoming games yet. Each game is scanned about an hour before tip-off."); return; }
+      var get = function(u){ return fetch(u, {cache: "no-store"}).then(function(r){ return r.ok ? r.json() : null; }, function(){ return null; }); };
+      upcoming.forEach(function(e){ get("data/model/" + encodeURIComponent(e.id) + ".json").then(function(m){ if (m) { modelByEvent[e.id] = m; rerender(); } }); });
       return Promise.all(upcoming.map(function(e){
-        return fetch("data/scans/" + encodeURIComponent(e.id) + ".json", {cache: "no-store"})
-          .then(function(r){ return r.ok ? r.json() : null; }, function(){ return null; });
+        return get("data/scans/" + encodeURIComponent(e.id) + ".json");
       })).then(function(events){
         events = events.filter(Boolean);
         if (!events.length) throw 0;
@@ -782,8 +899,8 @@ function loadTrack(){
       return Promise.all(past.map(function(e){
         var get = function(u){ return fetch(u, {cache: "no-store"}).then(function(r){ return r.ok ? r.json() : null; }, function(){ return null; }); };
         return Promise.all([get("data/scans/" + encodeURIComponent(e.id) + ".json"), get("data/closing/" + encodeURIComponent(e.id) + ".json"),
-                            get("data/results/" + encodeURIComponent(e.id) + ".json")])
-          .then(function(x){ return x[0] ? {scan: x[0], close: x[1], result: x[2]} : null; });
+                            get("data/results/" + encodeURIComponent(e.id) + ".json"), get("data/model/" + encodeURIComponent(e.id) + ".json")])
+          .then(function(x){ return x[0] ? {scan: x[0], close: x[1], result: x[2], model: x[3]} : null; });
       }));
     })
     .then(function(games){ trackGames = games.filter(Boolean); renderTrack(); })
@@ -793,8 +910,9 @@ function renderTrack(){
   if (!trackGames) return;
   var o = opts(); o.now = null; o.sport = "nba";
   var picks = [];
+  var useModel = $("trackSet").value === "model";
   trackGames.forEach(function(g){
-    analyze([g.scan], o).forEach(function(r){
+    (useModel ? modelPicks(g.scan, g.model, o) : analyze([g.scan], o)).forEach(function(r){
       var c = g.close ? closingFor({market: r.market, player: r.player, point: r.point, side: r.side, bookKey: r.book, price: r.price}, g.close) : {};
       picks.push({r: r, c: c, g: gradePick(r, g.result)});
     });
@@ -823,6 +941,7 @@ function renderTrack(){
   var beat = scored.filter(function(p){ return p.c.clv > 0; }).length;
   var pct = function(e){ return (e >= 0 ? "+" : "\u2212") + Math.abs(e*100).toFixed(1) + "%"; };
   if (!trackGames.length) $("trackMsg").textContent = "Nothing yet. A game shows up here once its automatic scan is saved and the game has started, so after tonight's first tip-off.";
+  else if (useModel && !trackGames.some(function(g){ return g.model; })) $("trackMsg").textContent = "Model picks are tracked for games scanned from Dec 6 on. They show here once those games start.";
   else if (!picks.length) $("trackMsg").textContent = trackGames.length + " games checked. None had a bet at your settings.";
   else if (!scored.length) $("trackMsg").textContent = picks.length + " picks across " + trackGames.length + " games. Vs close fills in once each game's closing prices are saved.";
   else $("trackMsg").textContent = scored.length + " picks across " + trackGames.length + " games. Average vs close " + pct(sum/scored.length) + ". Beat the closing price on " + beat + " of " + scored.length + "."
