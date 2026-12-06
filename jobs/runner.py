@@ -4,8 +4,9 @@ GitHub's scheduled timer can skip or delay runs by hours, so instead of many sho
 one run stays up and checks the schedule every few minutes:
   - about an hour before tip-off (70 to 2 minutes before): scan the game once for the board
   - in the last 12 minutes before tip-off: save the closing prices once
-It saves results for finished games when it starts, exits when no game is within 3 hours, and
-starts a fresh copy of itself before GitHub's 6-hour limit if games are still to come.
+It saves results for finished games when it starts. Between games it waits (checking less often),
+and before GitHub's 6-hour limit it starts a fresh copy of itself, so it keeps going from one game
+day to the next without relying on GitHub's timer. It stops only when no game is within 20 hours.
 """
 import datetime as dt
 import json
@@ -24,7 +25,7 @@ SCANS = pathlib.Path("data/scans")
 CLOSING = pathlib.Path("data/closing")
 SCAN_FROM_MIN, SCAN_TO_MIN = 2, 70
 CLOSE_WITHIN_MIN = 12
-IDLE_EXIT_HOURS = 3
+LOOKAHEAD_HOURS = 20
 POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "240"))
 RUN_LIMIT = dt.timedelta(hours=5, minutes=40)
 
@@ -116,7 +117,7 @@ def main():
         changed = False
         for sport, markets in cl.SPORTS.items():
             events, _ = cl.get(f"/sports/{sport}/events", commenceTimeFrom=cl.iso(t),
-                               commenceTimeTo=cl.iso(t + dt.timedelta(hours=IDLE_EXIT_HOURS)))  # free call
+                               commenceTimeTo=cl.iso(t + dt.timedelta(hours=LOOKAHEAD_HOURS)))  # free call
             for ev in events or []:
                 mins = (parse(ev["commence_time"]) - t).total_seconds() / 60
                 upcoming.append(mins)
@@ -127,13 +128,16 @@ def main():
         if changed:
             git_save("Game-day saves")
         if not upcoming:
-            print(f"No games in the next {IDLE_EXIT_HOURS} hours. Done for now.")
+            print(f"No games in the next {LOOKAHEAD_HOURS} hours. Stopping until the timer starts a new run.")
             return
-        if now() - began > RUN_LIMIT:
-            start_next_run()
+        nearest = min(upcoming)
+        wait = POLL_SECONDS if nearest <= SCAN_TO_MIN + 20 else min(1200, (nearest - SCAN_TO_MIN - 10) * 60)
+        wait = max(POLL_SECONDS, int(wait))
+        if now() - began + dt.timedelta(seconds=wait) > RUN_LIMIT:
+            start_next_run()  # hand over before GitHub's time limit stops this run
             return
-        print(f"{cl.iso(t)}: next tip-off in {min(upcoming):.0f} min. Checking again in {POLL_SECONDS // 60} min.")
-        time.sleep(POLL_SECONDS)
+        print(f"{cl.iso(t)}: next tip-off in {nearest:.0f} min. Checking again in {wait // 60} min.")
+        time.sleep(wait)
 
 
 if __name__ == "__main__":
