@@ -1,1 +1,10 @@
-[]
+[
+ {
+  "id": "028e5ee425462599c489905e1781f155",
+  "sport": "basketball_nba",
+  "away": "Phoenix Suns",
+  "home": "Houston Rockets",
+  "commence": "2026-12-06T20:40:00Z",
+  "captured": "2026-12-06T19:32:00Z"
+ }
+]
