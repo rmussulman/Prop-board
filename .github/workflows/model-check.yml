@@ -1,0 +1,29 @@
+name: Check projections
+
+on:
+  workflow_dispatch:
+    inputs:
+      away:
+        default: "Milwaukee Bucks"
+      home:
+        default: "Utah Jazz"
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Print projections with today's injury report
+        run: |
+          python - <<'PY'
+          import sys; sys.path.insert(0, "jobs")
+          import project
+          inj = project.injuries()
+          print("teams in injury report:", len(inj))
+          for t in ("bucks", "jazz", "suns", "rockets"):
+              print(t, inj.get(t))
+          PY
+          python jobs/project.py "${{ github.event.inputs.away }}" "${{ github.event.inputs.home }}"
