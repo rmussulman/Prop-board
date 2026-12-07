@@ -6,5 +6,13 @@
   "home": "Houston Rockets",
   "commence": "2026-12-06T20:40:00Z",
   "captured": "2026-12-06T19:32:00Z"
+ },
+ {
+  "id": "c7bd9abc529347daa96b4268f0fa8c77",
+  "sport": "basketball_nba",
+  "away": "Sacramento Kings",
+  "home": "Denver Nuggets",
+  "commence": "2026-12-07T02:10:00Z",
+  "captured": "2026-12-07T01:01:50Z"
  }
 ]
