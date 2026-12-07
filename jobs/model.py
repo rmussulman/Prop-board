@@ -33,7 +33,9 @@ PARAMS = {
     "k_min": 0.5,         # minutes boost per share of team usage missing beyond the team's recent normal
     "k_rate": 0.35,       # rate boost per share of team usage missing (scaled by USAGE_STATS)
 }
-# game-to-game spread around a projection: variance = SPREAD[stat]^2 * projection (refit by backtest())
+# game-to-game spread around a projection: variance = SPREAD[stat]^2 * projection (refit by backtest()).
+# The board applies its own calibration on top (MODEL_CAL in prop-edge-board.html): projections x ~1.035,
+# spread 1.76/1.17/1.17/1.17, and a 75/25 mix of a count model and a bell curve.
 SPREAD = {"pts": 1.95, "reb": 1.30, "ast": 1.17, "threes": 1.17}
 
 
