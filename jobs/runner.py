@@ -6,7 +6,7 @@ one run stays up and checks the schedule every few minutes:
   - in the last 12 minutes before tip-off: save the closing prices once
 It saves results for finished games when it starts. Between games it waits (checking less often),
 and before GitHub's 6-hour limit it starts a fresh copy of itself, so it keeps going from one game
-day to the next without relying on GitHub's timer. It stops only when no game is within 20 hours.
+day to the next without relying on GitHub's timer. It stops only when no game is within 30 hours.
 """
 import datetime as dt
 import json
@@ -27,7 +27,7 @@ SCANS = pathlib.Path("data/scans")
 CLOSING = pathlib.Path("data/closing")
 SCAN_FROM_MIN, SCAN_TO_MIN = 2, 70
 CLOSE_WITHIN_MIN = 12
-LOOKAHEAD_HOURS = 20
+LOOKAHEAD_HOURS = 30  # bridge the gap from the last game of one night to the next evening
 POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "240"))
 RUN_LIMIT = dt.timedelta(minutes=int(os.environ.get("RUN_MINUTES") or 340))
 
