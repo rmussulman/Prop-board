@@ -278,6 +278,26 @@ var STAT = {
   player_points_assists: ["pts","ast"], player_rebounds_assists: ["reb","ast"],
   player_blocks: ["blk"], player_steals: ["stl"], player_turnovers: ["to"]
 };
+// What actually happened, in words: "Had 19 pts (line 24.5)", "Rockets 121, Suns 110", "Did not play".
+var STAT_UNIT = {player_points: "pts", player_rebounds: "reb", player_assists: "ast", player_threes: "threes",
+  player_points_rebounds_assists: "pts + reb + ast", player_points_rebounds: "pts + reb", player_points_assists: "pts + ast",
+  player_rebounds_assists: "reb + ast", player_blocks: "blocks", player_steals: "steals", player_turnovers: "turnovers"};
+function actualLine(pick, result){
+  if (!result) return "";
+  if (pick.market === "h2h") {
+    var a = String(pick.away).split(" ").pop(), h = String(pick.home).split(" ").pop();
+    return result.away_score > result.home_score ? a + " " + result.away_score + ", " + h + " " + result.home_score
+                                                 : h + " " + result.home_score + ", " + a + " " + result.away_score;
+  }
+  var keys = STAT[pick.market]; if (!keys) return "";
+  var p = (result.players || {})[normName(pick.player)];
+  if (!p) return "Did not play";
+  var v = keys.reduce(function(s, k){ return s + (p[k] || 0); }, 0);
+  var parts = keys.length > 1 ? " (" + keys.map(function(k){ return p[k] || 0; }).join(" + ") + ")" : "";
+  var unit = STAT_UNIT[pick.market];
+  if (v === 1 && unit === "threes") unit = "three";
+  return "Had " + v + " " + unit + parts + ", line " + pick.point;
+}
 function gradePick(pick, result){
   if (!result) return null;
   if (pick.market === "h2h") {
@@ -928,7 +948,7 @@ function renderTrack(){
   trackGames.forEach(function(g){
     (useModel ? modelPicks(g.scan, g.model, o) : analyze([g.scan], o)).forEach(function(r){
       var c = g.close ? closingFor({market: r.market, player: r.player, point: r.point, side: r.side, bookKey: r.book, price: r.price}, g.close) : {};
-      picks.push({r: r, c: c, g: gradePick(r, g.result)});
+      picks.push({r: r, c: c, g: gradePick(r, g.result), a: actualLine(r, g.result)});
     });
   });
   // $25 flat on every pick, in the order the games started, from a $500 bankroll
@@ -972,7 +992,7 @@ function renderTrack(){
       + '<td>'+(r.market === "h2h" ? "" : esc(r.player)+' ')+esc(betLabel(r))+'<span class="sub">'+esc(MNAME[r.market] || r.market)+'</span></td>'
       + '<td>'+esc(r.bookTitle)+'</td><td class="n">'+fmtAm(r.price)+'</td><td class="n">'+pct(r.edge)+'</td>'
       + '<td class="n'+(c.clv != null ? (c.clv >= 0 ? " pos" : " neg") : "")+'">'+esc(vc)+'</td>'
-      + '<td class="'+(p.g === "win" ? "pos" : p.g === "loss" ? "neg" : "")+'">'+(p.g ? p.g[0].toUpperCase() + p.g.slice(1) + (p.pl ? '<span class="sub">'+(p.pl > 0 ? "+" : "\u2212")+'$'+Math.abs(p.pl).toFixed(2)+'</span>' : '') : "Pending")+'</td>'
+      + '<td class="'+(p.g === "win" ? "pos" : p.g === "loss" ? "neg" : "")+'">'+(p.g ? p.g[0].toUpperCase() + p.g.slice(1) + (p.pl ? ' '+(p.pl > 0 ? "+" : "\u2212")+'$'+Math.abs(p.pl).toFixed(2) : '') + (p.a ? '<span class="sub">'+esc(p.a)+'</span>' : '') : "Pending")+'</td>'
       + '<td class="n">'+(p.bank != null ? "$" + p.bank.toFixed(2) : "")+'</td></tr>';
   }).join("");
 }
