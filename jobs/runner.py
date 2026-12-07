@@ -147,6 +147,16 @@ def main():
                         print(f"Projections skipped: {e}")
                 if 0 < mins <= CLOSE_WITHIN_MIN and not cl.already_closing(CLOSING / f"{ev['id']}.json", ev["commence_time"]):
                     changed |= close(ev, sport, markets)
+        # grade games that should be over (about 2.5 hours after tip-off) and have no result yet
+        due = [e for e in index if (t - parse(e["commence"])) > dt.timedelta(hours=2, minutes=30)
+               and not (results.OUT / f"{e['id']}.json").exists()
+               and (t - parse(e["commence"])) < dt.timedelta(days=2)]
+        if due:
+            try:
+                results.main()
+                changed = True
+            except Exception as e:
+                print(f"Results step skipped: {e}")
         if changed:
             git_save("Game-day saves")
         if not upcoming:
