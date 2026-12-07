@@ -50,14 +50,18 @@ def git_save(message):
         if r.returncode not in (0, 1) or (r.returncode == 1 and args[0] != "diff"):
             print(f"git {' '.join(args[:2])} failed: {(r.stderr or r.stdout).strip()[:300]}", flush=True)
         return r
+    for d in ("rebase-merge", "rebase-apply"):  # never leave a half-finished merge behind
+        if pathlib.Path(".git", d).exists():
+            run("rebase", "--abort")
     run("add", "data")
-    if run("diff", "--cached", "--quiet").returncode == 0:
-        return
-    run("-c", "user.name=prop-board-bot", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com",
-        "commit", "-q", "-m", f"{message} {now().strftime('%Y-%m-%dT%H:%MZ')}")
+    if run("diff", "--cached", "--quiet").returncode != 0:
+        run("commit", "-q", "-m", f"{message} {now().strftime('%Y-%m-%dT%H:%MZ')}")
     for _ in range(4):
-        run("pull", "-q", "--rebase")
-        if run("push", "-q").returncode == 0:
+        r = run("pull", "-q", "--rebase", "origin", "main")
+        if r.returncode != 0:
+            run("rebase", "--abort")
+        if run("push", "-q", "origin", "HEAD:main").returncode == 0:
+            print(f"Saved to GitHub: {message}")
             return
         time.sleep(10)
     print("Could not push this save; it will go up with the next one.")
@@ -118,6 +122,9 @@ def main():
     if not os.environ.get("ODDS_API_KEY"):
         sys.exit("The ODDS_API_KEY secret is missing. Add it under Settings > Secrets and variables > Actions.")
     began = now()
+    # the merge step before each save rewrites commits, so git needs a name to sign them with
+    for k, v in (("user.name", "prop-board-bot"), ("user.email", "41898282+github-actions[bot]@users.noreply.github.com")):
+        subprocess.run(["git", "config", k, v])
     for step, name in ((results.main, "Results"), (boxscores.main, "Box scores")):
         try:  # bonus steps; their own daily jobs retry
             step()
