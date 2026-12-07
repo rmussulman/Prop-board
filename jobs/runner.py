@@ -29,7 +29,7 @@ SCAN_FROM_MIN, SCAN_TO_MIN = 2, 70
 CLOSE_WITHIN_MIN = 12
 LOOKAHEAD_HOURS = 20
 POLL_SECONDS = int(os.environ.get("POLL_SECONDS", "240"))
-RUN_LIMIT = dt.timedelta(hours=5, minutes=40)
+RUN_LIMIT = dt.timedelta(minutes=int(os.environ.get("RUN_MINUTES") or 340))
 
 
 def now():
@@ -42,7 +42,14 @@ def parse(t):
 
 def git_save(message):
     def run(*args):
-        return subprocess.run(["git", *args], capture_output=True, text=True)
+        try:
+            r = subprocess.run(["git", *args], capture_output=True, text=True, timeout=120)
+        except subprocess.TimeoutExpired:
+            print(f"git {args[0]} took too long", flush=True)
+            return subprocess.CompletedProcess(args, 1, "", "timeout")
+        if r.returncode not in (0, 1) or (r.returncode == 1 and args[0] != "diff"):
+            print(f"git {' '.join(args[:2])} failed: {(r.stderr or r.stdout).strip()[:300]}", flush=True)
+        return r
     run("add", "data")
     if run("diff", "--cached", "--quiet").returncode == 0:
         return
@@ -149,7 +156,8 @@ def main():
         wait = POLL_SECONDS if nearest <= SCAN_TO_MIN + 20 else min(1200, (nearest - SCAN_TO_MIN - 10) * 60)
         wait = max(POLL_SECONDS, int(wait))
         if now() - began + dt.timedelta(seconds=wait) > RUN_LIMIT:
-            start_next_run()  # hand over before GitHub's time limit stops this run
+            if not os.environ.get("RUN_MINUTES"):
+                start_next_run()  # hand over before GitHub's time limit stops this run
             return
         print(f"{cl.iso(t)}: next tip-off in {nearest:.0f} min. Checking again in {wait // 60} min.")
         time.sleep(wait)
