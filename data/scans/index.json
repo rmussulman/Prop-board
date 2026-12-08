@@ -30,5 +30,21 @@
   "home": "Toronto Raptors",
   "commence": "2026-12-08T00:40:00Z",
   "captured": "2026-12-07T23:30:13Z"
+ },
+ {
+  "id": "47d21aa0e127c074ea66dd811163731b",
+  "sport": "basketball_nba",
+  "away": "Brooklyn Nets",
+  "home": "Chicago Bulls",
+  "commence": "2026-12-08T01:10:00Z",
+  "captured": "2026-12-08T00:02:19Z"
+ },
+ {
+  "id": "a7a7abf6dcc5b365e26e34e4205f08db",
+  "sport": "basketball_nba",
+  "away": "Golden State Warriors",
+  "home": "New Orleans Pelicans",
+  "commence": "2026-12-08T01:10:00Z",
+  "captured": "2026-12-08T00:02:19Z"
  }
 ]
