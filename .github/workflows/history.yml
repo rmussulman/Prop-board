@@ -12,6 +12,15 @@ on:
       credit_reserve:
         description: "Stop when this many credits are left"
         default: "3000"
+      before_min:
+        description: "Minutes before tip-off to take the snapshot"
+        default: "60"
+      markets:
+        description: "Markets, comma-separated (empty for the usual five)"
+        default: ""
+      out_dir:
+        description: "Folder to save into"
+        default: "data/history"
 
 permissions:
   contents: write
@@ -35,6 +44,9 @@ jobs:
           START_DATE: ${{ github.event.inputs.start_date }}
           MAX_GAMES: ${{ github.event.inputs.max_games }}
           CREDIT_RESERVE: ${{ github.event.inputs.credit_reserve }}
+          BEFORE_MIN: ${{ github.event.inputs.before_min }}
+          MARKETS: ${{ github.event.inputs.markets }}
+          OUT_DIR: ${{ github.event.inputs.out_dir }}
           PYTHONUNBUFFERED: "1"
         run: python jobs/history.py
       - name: Commit

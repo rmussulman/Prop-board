@@ -18,12 +18,12 @@ sys.path.insert(0, os.path.dirname(__file__))
 from closing_lines import BOOKS, get, iso  # noqa: E402
 
 SPORT = "basketball_nba"
-MARKETS = ["player_points", "player_rebounds", "player_assists", "player_threes", "player_points_rebounds_assists"]
-OUT = pathlib.Path("data/history")
+MARKETS = (os.environ.get("MARKETS") or "player_points,player_rebounds,player_assists,player_threes,player_points_rebounds_assists").split(",")
+OUT = pathlib.Path(os.environ.get("OUT_DIR") or "data/history")
 START = os.environ.get("START_DATE") or "2026-11-10"
 RESERVE = int(os.environ.get("CREDIT_RESERVE") or 3000)
 MAX_GAMES = int(os.environ.get("MAX_GAMES") or 400)
-BEFORE_TIP = dt.timedelta(minutes=60)
+BEFORE_TIP = dt.timedelta(minutes=int(os.environ.get("BEFORE_MIN") or 60))
 
 
 def parse(t):
