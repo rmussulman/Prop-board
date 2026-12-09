@@ -165,7 +165,7 @@ pre{font:.8rem/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px 
 
 <section>
   <div class="sechead"><h2>Model picks</h2><span class="hint" id="modelMeta"></span></div>
-  <p class="hint">Props where the projection model gives a better chance than the book is paying for, by at least your model minimum edge. One pick per player: his points, rebounds and combined props all depend on the same night, so only the strongest is listed. Projections use each player's recent minutes and production, the opponent, pace, rest and who is listed out. Still being tested: so far its picks have done worse against the closing prices than the price check, so don't bet these until the Track record shows its vs close average above zero.</p>
+  <p class="hint">Props where the projection model gives a better chance than the book is paying for, by at least your model minimum edge. One pick per player: his points, rebounds and combined props all depend on the same night, so only the strongest is listed. Projections use each player's recent minutes and production, the opponent, pace, rest and who is listed out. Still being tested: keep stakes small until the Model vs market scoreboard in the Track record has a few weeks of games behind it.</p>
   <div class="scroll">
     <table>
       <thead><tr><th>Player</th><th>Bet</th><th>Book</th><th class="n">Price</th><th class="n">Projection</th><th class="n">Model</th><th class="n">Market</th><th class="n">Edge</th><th class="n">Stake</th><th></th></tr></thead>
@@ -186,6 +186,12 @@ pre{font:.8rem/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px 
     <div class="sechead"><h3>If you bet $25 on every pick</h3><span class="pl" id="simBank"></span></div>
     <p class="hint">Starting from a $500 bankroll, in the order the games were played. Pushes and props where the player sat out return the stake, as the books do.</p>
     <p class="empty" id="simMsg"></p>
+  </div>
+  <div id="mvmBox" class="sim" hidden>
+    <div class="sechead"><h3>Model vs market</h3><span class="pl" id="mvmHead"></span></div>
+    <p class="hint">Every prop line from finished games, not just picks: was the model's chance or the closing market's chance closer to what happened? Lower miss is better. The last line is the real test: when the two disagree a lot, whose side hits?</p>
+    <div class="scroll"><table><thead><tr><th>Props</th><th class="n">Lines</th><th class="n">Market miss</th><th class="n">Model miss</th><th>Closer</th></tr></thead><tbody id="mvm"></tbody></table></div>
+    <p class="empty" id="mvmMsg"></p>
   </div>
   <details id="trackBox" hidden>
     <summary id="trackSummary">Show each pick</summary>
@@ -940,6 +946,47 @@ function loadTrack(){
     .then(function(games){ trackGames = games.filter(Boolean); renderTrack(); })
     .catch(function(){ trackGames = []; $("trackMsg").textContent = "The track record only works on your GitHub page."; });
 }
+// Model vs market on every prop line with a closing price, a projection and a final result.
+function renderMvm(){
+  var rows = [], games = 0;
+  (trackGames || []).forEach(function(g){
+    if (!g.close || !g.model || !g.result) return;
+    games++;
+    var lines = {};
+    (g.close.lines || []).forEach(function(l){
+      if (!STAT[l[0]] || l[4] == null || l[5] == null) return;
+      var k = l[0] + "|" + l[1] + "|" + l[2]; (lines[k] = lines[k] || []).push(l);
+    });
+    Object.keys(lines).forEach(function(k){
+      var ls = lines[k], mk = ls[0][0], pl = ls[0][1], pt = ls[0][2];
+      var ml = modelLine(mk, pl, g.model); if (!ml) return;
+      var gr = gradePick({market: mk, player: pl, point: pt, side: "over"}, g.result);
+      if (gr !== "win" && gr !== "loss") return;
+      var pMkt = ls.reduce(function(t, l){ var io = 1/amToDec(l[4]), iu = 1/amToDec(l[5]); return t + io/(io+iu); }, 0) / ls.length;
+      rows.push({mk: mk, pMkt: pMkt, pMod: modelOver(pt, ml), y: gr === "win" ? 1 : 0});
+    });
+  });
+  $("mvmBox").hidden = !rows.length;
+  if (!rows.length) return;
+  var groups = [["All props", rows]].concat([["player_points","Points"],["player_rebounds","Rebounds"],["player_assists","Assists"],["player_threes","Threes"],["player_points_rebounds_assists","Pts + reb + ast"]]
+    .map(function(m){ return [m[1], rows.filter(function(r){ return r.mk === m[0]; })]; }));
+  var miss = function(a, k){ return a.reduce(function(t, r){ return t + Math.pow(r[k] - r.y, 2); }, 0) / a.length; };
+  $("mvm").innerHTML = groups.filter(function(g){ return g[1].length; }).map(function(g){
+    var a = g[1], m1 = miss(a, "pMkt"), m2 = miss(a, "pMod"), d = m2 - m1;
+    var who = Math.abs(d) < 0.002 ? "About even" : d < 0 ? "Model" : "Market";
+    return '<tr><td>'+g[0]+'</td><td class="n">'+a.length+'</td><td class="n">'+m1.toFixed(3)+'</td><td class="n">'+m2.toFixed(3)+'</td>'
+      + '<td class="'+(who === "Model" ? "pos" : who === "Market" ? "neg" : "")+'">'+who+'</td></tr>';
+  }).join("");
+  var big = rows.filter(function(r){ return Math.abs(r.pMod - r.pMkt) >= 0.10; });
+  var hit = big.filter(function(r){ return (r.pMod > r.pMkt) ? r.y === 1 : r.y === 0; }).length;
+  var expMkt = big.reduce(function(t, r){ return t + (r.pMod > r.pMkt ? r.pMkt : 1 - r.pMkt); }, 0);
+  var expMod = big.reduce(function(t, r){ return t + (r.pMod > r.pMkt ? r.pMod : 1 - r.pMod); }, 0);
+  $("mvmHead").textContent = big.length ? hit + " of " + big.length : "";
+  $("mvmHead").className = "pl " + (hit >= expMkt ? "pos" : "neg");
+  $("mvmMsg").textContent = (big.length
+    ? "When they disagreed by 10 or more percentage points (" + big.length + " lines), the model's side hit " + hit + " times. The market expected " + expMkt.toFixed(1) + "; the model expected " + expMod.toFixed(1) + "."
+    : "No big disagreements yet.") + " From " + games + " game" + (games === 1 ? "" : "s") + (games < 30 ? ", so still an early read: props in one game rise and fall together." : ".");
+}
 function renderTrack(){
   if (!trackGames) return;
   var o = opts(); o.now = null; o.sport = "nba";
@@ -984,6 +1031,7 @@ function renderTrack(){
   $("trackSum").className = "pl " + (sum >= 0 ? "pos" : "neg");
   $("trackBox").hidden = !picks.length;
   $("simBox").hidden = !trackGames.length;
+  renderMvm();
   $("trackSummary").textContent = "Show each pick (" + picks.length + ")";
   $("track").innerHTML = picks.map(function(p){
     var r = p.r, c = p.c;
