@@ -1,0 +1,44 @@
+[
+ {
+  "id": "3689d555c9a1c81e3d300375b4c80530",
+  "away": "Milwaukee Bucks",
+  "home": "New York Knicks",
+  "commence": "2026-11-11T00:40:00Z",
+  "snapshot": "2026-11-10T23:35:36Z"
+ },
+ {
+  "id": "cfa503c66cd505776a910921875ef7dd",
+  "away": "Boston Celtics",
+  "home": "Philadelphia 76ers",
+  "commence": "2026-11-11T01:10:00Z",
+  "snapshot": "2026-11-11T00:05:36Z"
+ },
+ {
+  "id": "8178ff2ec61f604b61dfe6d7b8d71103",
+  "away": "Los Angeles Clippers",
+  "home": "Phoenix Suns",
+  "commence": "2026-11-11T02:10:00Z",
+  "snapshot": "2026-11-11T01:05:36Z"
+ },
+ {
+  "id": "9ac02cb22adf276b325b1e9c9c6c588e",
+  "away": "Miami Heat",
+  "home": "Utah Jazz",
+  "commence": "2026-11-11T02:10:00Z",
+  "snapshot": "2026-11-11T01:05:36Z"
+ },
+ {
+  "id": "78ab42ddb22b68903fd53a384d0fc616",
+  "away": "Orlando Magic",
+  "home": "Sacramento Kings",
+  "commence": "2026-11-11T03:10:00Z",
+  "snapshot": "2026-11-11T02:05:36Z"
+ },
+ {
+  "id": "f5477c781c94e09e85374bbf9149c0f1",
+  "away": "Oklahoma City Thunder",
+  "home": "Portland Trail Blazers",
+  "commence": "2026-11-11T04:10:00Z",
+  "snapshot": "2026-11-11T03:05:36Z"
+ }
+]
