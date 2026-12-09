@@ -62,9 +62,9 @@ def nick(t):
     return t.split()[-1].lower()
 
 
-def load(odds_dir):
+def load(odds_dir, params=None):
     games = M.load_games()
-    rows, _ = M.walk(games, start_eval="20261101")
+    rows, _ = M.walk(games, M.PARAMS if params is None else {**M.PARAMS, **params}, start_eval="20261101")
     proj = defaultdict(dict)                      # (date, name) -> {stat: projection}
     for date, name, stat, pr, actual, *_ in rows:
         proj[(date, M.norm(name))][stat] = pr

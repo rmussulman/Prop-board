@@ -95,7 +95,8 @@ class State:
                 t[s] += p[s]
             t["usage"] += usage(p)
             self.player[p["id"]].append({"min": p["min"], **{s: p[s] for s in STATS}, "usage": usage(p),
-                                         "date": g["date"], "team": p["team"], "pos": p["pos"], "name": p["name"]})
+                                         "date": g["date"], "team": p["team"], "pos": p["pos"], "name": p["name"],
+                                         "starter": bool(p.get("starter"))})
             for s in STATS:
                 pr = self.pos_rate[(p["pos"], s)]
                 pr[0] += p[s]
@@ -131,12 +132,23 @@ class State:
         normal = sum(recent) / len(recent) if recent else 0.0
         return share, share - normal
 
-    def project(self, pid, team, opp, is_home, date, missing, P=PARAMS):
+    def project(self, pid, team, opp, is_home, date, missing, P=PARAMS, starter=None):
         hist = self.player.get(pid, [])
         if len(hist) < 3:
             return None
         pos = hist[-1]["pos"]
         mins = decayed([h["min"] for h in hist], P["hl_min"])
+        if starter is not None:
+            # tonight's role is known (lineups are out about 30 minutes before tip-off):
+            # use his minutes from games in the same role, or scale if he rarely plays that role
+            same = [h["min"] for h in hist if h.get("starter") == starter]
+            usual_start = sum(1 for h in hist[-10:] if h.get("starter")) / len(hist[-10:])
+            if len(same) >= 3:
+                mins = decayed(same, P["hl_min"])
+            elif starter and usual_start < 0.5:
+                mins *= P.get("promote", 1.3)
+            elif not starter and usual_start >= 0.5:
+                mins *= P.get("demote", 0.75)
         last_day = day_number(hist[-1]["date"])
         if day_number(date) - last_day == 1:
             mins *= 1 + P["b2b_min"]
@@ -188,7 +200,8 @@ def walk(games, P=PARAMS, start_eval="20261110"):
                         hist = st.player.get(p["id"], [])
                         if len(hist) < 5:
                             continue
-                        pr = st.project(p["id"], team, opp, is_home, date, missing, P)
+                        pr = st.project(p["id"], team, opp, is_home, date, missing, P,
+                                        starter=bool(p.get("starter")) if P.get("use_starters") else None)
                         if not pr:
                             continue
                         season = {s: sum(h[s] for h in hist) / len(hist) for s in STATS}
