@@ -164,6 +164,61 @@ pre{font:.8rem/1.5 var(--mono);color:var(--ink);background:var(--bg);border:1px 
 </section>
 
 <section>
+  <div class="sechead"><h2>Boosts and parlays</h2><span class="hint" id="promoMeta"></span></div>
+  <p class="hint">Uses the games loaded on the board (automatic scans, or games you scan). The fair chance of each bet comes from the other books' prices with their margin removed. A plain parlay loses more than single bets on average; a boost can make it worth taking.</p>
+  <div class="fields">
+    <label class="f" for="promoBook">Book with the promotion
+      <select id="promoBook"></select>
+    </label>
+    <label class="f" for="promoType">Promotion
+      <select id="promoType">
+        <option value="boost">Profit boost</option>
+        <option value="bonus">Bonus bet</option>
+        <option value="none">No promotion (plain bet)</option>
+      </select>
+    </label>
+    <label class="f" for="promoBoost">Boost (%)
+      <input type="number" id="promoBoost" min="0" max="200" step="5" value="25">
+    </label>
+    <label class="f" for="promoStake">Stake ($)
+      <input type="number" id="promoStake" min="1" step="5" value="25">
+    </label>
+    <label class="f" for="promoLegs">Legs
+      <select id="promoLegs"><option value="1">Single bet</option><option value="2">2-leg parlay</option><option value="3">3-leg parlay</option><option value="4">4-leg parlay</option></select>
+    </label>
+  </div>
+  <div class="group">
+    <span>Best ways to use it</span>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Bet</th><th class="n">Price</th><th class="n">Fair chance</th><th class="n">Expected profit</th><th></th></tr></thead>
+        <tbody id="promoBest"></tbody>
+      </table>
+    </div>
+    <p class="empty" id="promoEmpty">Load games first: tap Load automatic scans, or load and scan games above.</p>
+  </div>
+  <div class="group">
+    <span>Build your own parlay or check a boosted bet</span>
+    <label class="f" for="legSearch">Find a bet (player or team)
+      <input type="text" id="legSearch" autocomplete="off" placeholder="e.g. Brunson, Celtics, rebounds">
+    </label>
+    <div class="scroll"><table><tbody id="legResults"></tbody></table></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Your legs</th><th class="n">Price</th><th class="n">Fair chance</th><th></th></tr></thead>
+        <tbody id="slip"></tbody>
+      </table>
+    </div>
+    <div class="fields">
+      <label class="f" for="slipOdds">Book's quoted odds (optional)
+        <input type="text" id="slipOdds" inputmode="numeric" placeholder="e.g. +450 for a same-game parlay or odds boost">
+      </label>
+    </div>
+    <p class="empty" id="slipMsg">Add legs from the search to see the parlay's fair chance and expected profit.</p>
+  </div>
+</section>
+
+<section>
   <div class="sechead"><h2>Model picks</h2><span class="hint" id="modelMeta"></span></div>
   <p class="hint">Props where the projection model gives a better chance than the book is paying for, by at least your model minimum edge. One pick per player: his points, rebounds and combined props all depend on the same night, so only the strongest is listed. Projections use each player's recent minutes and production, the opponent, pace, rest and who is listed out. Backtested on 188 games of the books' real past lines (Nov 10 to Dec 8): about 2,150 picks went 1,075–1,080 and lost 2% of what was bet. Shown for interest only, not for betting.</p>
   <div class="scroll">
@@ -394,6 +449,85 @@ function modelPicks(ev, model, opts){
   var perPlayer = {};
   Object.keys(best).forEach(function(k){ var r = best[k]; if (!perPlayer[r.player] || r.edge > perPlayer[r.player].edge) perPlayer[r.player] = r; });
   return Object.keys(perPlayer).map(function(k){ return perPlayer[k]; }).sort(function(a, b){ return b.edge - a.edge; });
+}
+
+// ---- promotions: fair chances for every line, profit boosts, bonus bets, parlays ----
+// Every line in the loaded games, with each book's prices.
+function allLines(events){
+  var out = [];
+  (events || []).forEach(function(ev){
+    var L = {};
+    (ev.bookmakers || []).forEach(function(bk){ (bk.markets || []).forEach(function(m){
+      (m.outcomes || []).forEach(function(o){
+        var isML = m.key === "h2h";
+        var pl = isML ? "Moneyline" : o.description, pt = isML ? 0 : o.point;
+        if (pt == null || !pl) return;
+        var side = isML ? (o.name === ev.away_team ? "over" : o.name === ev.home_team ? "under" : null)
+                        : (o.name === "Over" ? "over" : o.name === "Under" ? "under" : null);
+        if (!side) return;
+        var k = m.key + "|" + pl + "|" + pt;
+        var x = L[k] || (L[k] = {key: ev.id + "|" + k, eventId: ev.id, game: ev.away_team + " at " + ev.home_team, start: ev.commence_time,
+          away: ev.away_team, home: ev.home_team, market: m.key, player: pl, point: pt, books: {}});
+        (x.books[bk.key] || (x.books[bk.key] = {title: bk.title}))[side] = o.price;
+      });
+    }); });
+    Object.keys(L).forEach(function(k){ out.push(L[k]); });
+  });
+  return out;
+}
+// Fair chance of one side: the other books' prices with their margin removed (needs 2 or more).
+function fairChance(line, side, exceptBook){
+  var bs = Object.keys(line.books).filter(function(b){ return b !== exceptBook && line.books[b].over != null && line.books[b].under != null; });
+  if (bs.length < 2) return null;
+  var pO = bs.reduce(function(t, b){ var io = 1/amToDec(line.books[b].over), iu = 1/amToDec(line.books[b].under); return t + io/(io+iu); }, 0) / bs.length;
+  return side === "over" ? pO : 1 - pO;
+}
+// Every bet available at one book, with its fair chance.
+function legsAt(lines, book){
+  var out = [];
+  lines.forEach(function(l){
+    var B = l.books[book]; if (!B) return;
+    ["over","under"].forEach(function(side){
+      if (typeof B[side] !== "number") return;
+      var p = fairChance(l, side, book); if (p == null) return;
+      // the backtest showed a book that's out of line is often the one that's right, so never count
+      // that gap as value: use the lower of the other books' view and this book's own price without margin
+      if (typeof B.over === "number" && typeof B.under === "number") {
+        var io = 1/amToDec(B.over), iu = 1/amToDec(B.under), own = side === "over" ? io/(io+iu) : iu/(io+iu);
+        p = Math.min(p, own);
+      }
+      out.push({line: l, side: side, price: B[side], dec: amToDec(B[side]), p: p, eventId: l.eventId});
+    });
+  });
+  return out;
+}
+// Expected profit per $1 of stake. boost = profit boost (0.3 for 30%); bonus = stake is a bonus bet (not returned).
+function promoValue(p, dec, boost, bonus){
+  var win = (dec - 1) * (1 + (boost || 0));
+  return bonus ? p * win : p * (1 + win) - 1;
+}
+function combos(legs, n){
+  var out = [];
+  (function pick(start, chosen){
+    if (chosen.length === n) { out.push(chosen.slice()); return; }
+    for (var i = start; i < legs.length; i++) {
+      if (chosen.some(function(c){ return c.eventId === legs[i].eventId; })) continue; // one leg per game
+      chosen.push(legs[i]); pick(i + 1, chosen); chosen.pop();
+    }
+  })(0, []);
+  return out;
+}
+// Best bets for a promotion at one book: singles, or parlays of n legs from different games.
+function bestPromo(legs, n, boost, bonus, top){
+  var scored = legs.map(function(g){ return {g: g, v: promoValue(g.p, g.dec, boost, bonus)}; })
+    .sort(function(a, b){ return b.v - a.v; });
+  if (n <= 1) return scored.slice(0, top || 5).map(function(x){ return {legs: [x.g], p: x.g.p, dec: x.g.dec, value: x.v}; });
+  // parlays: search among the strongest single legs
+  var pool = scored.slice(0, 30).map(function(x){ return x.g; });
+  return combos(pool, n).map(function(c){
+    var p = c.reduce(function(t, g){ return t * g.p; }, 1), dec = c.reduce(function(t, g){ return t * g.dec; }, 1);
+    return {legs: c, p: p, dec: dec, value: promoValue(p, dec, boost, bonus)};
+  }).sort(function(a, b){ return b.value - a.value; }).slice(0, top || 5);
 }
 
 // events: array of Odds API event-odds responses (american odds).
@@ -789,9 +923,108 @@ $("modelBoard").addEventListener("click", function(e){
 $("trackSet").value = store.get("trackSet", "price") === "model" ? "model" : "price";
 $("trackSet").addEventListener("change", function(){ store.set("trackSet", $("trackSet").value); renderTrack(); });
 
+// ---- boosts and parlays ----
+$("promoBook").innerHTML = BOOKS.map(function(b){ return '<option value="'+b[0]+'">'+esc(b[1])+'</option>'; }).join("");
+["promoBook","promoType","promoBoost","promoStake","promoLegs"].forEach(function(id){
+  var v = store.get(id, null); if (v != null) $(id).value = v;
+  $(id).addEventListener("change", function(){ store.set(id, $(id).value); renderPromo(); });
+});
+var slip = [], promoRows = [], searchRows = [];
+function legName(l, side){
+  if (l.market === "h2h") return (side === "over" ? l.away : l.home) + " to win";
+  return l.player + " " + (side === "over" ? "over " : "under ") + l.point + " " + (MNAME[l.market] || l.market).toLowerCase();
+}
+function money2(v){ return (v < 0 ? "\u2212$" : "+$") + Math.abs(v).toFixed(2); }
+function promoSettings(){
+  var type = $("promoType").value;
+  return {book: $("promoBook").value, boost: type === "boost" ? (+$("promoBoost").value || 0) / 100 : 0, bonus: type === "bonus",
+          stake: +$("promoStake").value || 25, legs: +$("promoLegs").value || 1};
+}
+function renderPromo(){
+  var ps = promoSettings(), lines = allLines(lastEvents || []), legs = legsAt(lines, ps.book);
+  $("promoBoost").disabled = $("promoType").value !== "boost";
+  var games = {}; lines.forEach(function(l){ games[l.eventId] = 1; });
+  $("promoMeta").textContent = lines.length ? Object.keys(games).length + " games loaded" : "";
+  promoRows = legs.length ? bestPromo(legs, ps.legs, ps.boost, ps.bonus, 5) : [];
+  $("promoEmpty").hidden = promoRows.length > 0;
+  $("promoEmpty").textContent = !lines.length ? "Load games first: tap Load automatic scans, or load and scan games above."
+    : !legs.length ? "No prices from this book in the loaded games." : "Not enough games loaded for a " + ps.legs + "-leg parlay (one leg per game).";
+  $("promoBest").innerHTML = promoRows.map(function(r, i){
+    var good = r.value > 0;
+    return '<tr><td>'+r.legs.map(function(g){ return esc(legName(g.line, g.side))+'<span class="sub">'+esc(g.line.game)+'</span>'; }).join("")+'</td>'
+      + '<td class="n">'+fmtAm(Math.round(r.dec >= 2 ? (r.dec - 1) * 100 : -100 / (r.dec - 1)))+'</td>'
+      + '<td class="n">'+(r.p*100).toFixed(1)+'%</td>'
+      + '<td class="n '+(good ? "pos" : "neg")+'">'+money2(r.value * ps.stake)+'<span class="sub">'+(r.value*100 >= 0 ? "+" : "\u2212")+Math.abs(r.value*100).toFixed(1)+'%</span></td>'
+      + '<td><button class="sm" data-slip="'+i+'">Use</button></td></tr>';
+  }).join("");
+  renderSlip();
+}
+$("promoBest").addEventListener("click", function(e){
+  var i = e.target.getAttribute && e.target.getAttribute("data-slip"); if (i == null) return;
+  slip = promoRows[+i].legs.map(function(g){ return {key: g.line.key, side: g.side}; });
+  $("slipOdds").value = ""; renderSlip();
+});
+$("legSearch").addEventListener("input", function(){
+  var q = $("legSearch").value.trim().toLowerCase(), ps = promoSettings();
+  if (q.length < 3) { $("legResults").innerHTML = ""; return; }
+  var words = q.split(/\s+/);
+  searchRows = legsAt(allLines(lastEvents || []), ps.book).filter(function(g){
+    var text = (legName(g.line, g.side) + " " + g.line.game).toLowerCase();
+    return words.every(function(w){ return text.indexOf(w) >= 0; });
+  }).slice(0, 12);
+  $("legResults").innerHTML = searchRows.length ? searchRows.map(function(g, i){
+    return '<tr><td>'+esc(legName(g.line, g.side))+'<span class="sub">'+esc(g.line.game)+'</span></td><td class="n">'+fmtAm(g.price)+'</td>'
+      + '<td class="n">'+(g.p*100).toFixed(0)+'%</td><td><button class="sm" data-add="'+i+'">Add</button></td></tr>';
+  }).join("") : '<tr><td class="empty">No bets at this book match that.</td></tr>';
+});
+$("legResults").addEventListener("click", function(e){
+  var i = e.target.getAttribute && e.target.getAttribute("data-add"); if (i == null) return;
+  var g = searchRows[+i];
+  if (!slip.some(function(x){ return x.key === g.line.key && x.side === g.side; })) slip.push({key: g.line.key, side: g.side});
+  renderSlip();
+});
+$("slip").addEventListener("click", function(e){
+  var i = e.target.getAttribute && e.target.getAttribute("data-rm"); if (i == null) return;
+  slip.splice(+i, 1); renderSlip();
+});
+$("slipOdds").addEventListener("input", renderSlip);
+function renderSlip(){
+  var ps = promoSettings(), lines = allLines(lastEvents || []), byKey = {};
+  lines.forEach(function(l){ byKey[l.key] = l; });
+  var legs = slip.map(function(x){
+    var l = byKey[x.key]; if (!l) return {missing: true, x: x};
+    var B = l.books[ps.book], price = B && typeof B[x.side] === "number" ? B[x.side] : null;
+    return {line: l, side: x.side, price: price, p: fairChance(l, x.side, ps.book)};
+  });
+  $("slip").innerHTML = legs.map(function(g, i){
+    if (g.missing) return '<tr><td>No longer loaded</td><td></td><td></td><td><button class="sm" data-rm="'+i+'">Remove</button></td></tr>';
+    return '<tr><td>'+esc(legName(g.line, g.side))+'<span class="sub">'+esc(g.line.game)+'</span></td>'
+      + '<td class="n">'+(g.price == null ? "not offered" : fmtAm(g.price))+'</td>'
+      + '<td class="n">'+(g.p == null ? "n/a" : (g.p*100).toFixed(0)+'%')+'</td>'
+      + '<td><button class="sm" data-rm="'+i+'">Remove</button></td></tr>';
+  }).join("");
+  var ok = legs.filter(function(g){ return !g.missing && g.price != null && g.p != null; });
+  if (!slip.length) { $("slipMsg").textContent = "Add legs from the search to see the parlay's fair chance and expected profit."; return; }
+  if (ok.length !== legs.length) { $("slipMsg").textContent = "Remove the legs this book doesn't offer, or that have no fair price, to see the numbers."; return; }
+  var games = {}, sameGame = ok.some(function(g){ if (games[g.line.eventId]) return true; games[g.line.eventId] = 1; return false; });
+  var p = ok.reduce(function(t, g){ return t * g.p; }, 1);
+  var quoted = $("slipOdds").value.trim().replace(/^\+/, ""), dec;
+  if (quoted && !isNaN(+quoted) && Math.abs(+quoted) >= 100) dec = amToDec(+quoted);
+  else dec = ok.reduce(function(t, g){ return t * amToDec(g.price); }, 1);
+  var v = promoValue(p, dec, ps.boost, ps.bonus), fairDec = 1 / p;
+  var price = fmtAm(Math.round(dec >= 2 ? (dec - 1) * 100 : -100 / (dec - 1)));
+  var fair = fmtAm(Math.round(fairDec >= 2 ? (fairDec - 1) * 100 : -100 / (fairDec - 1)));
+  $("slipMsg").textContent = (ok.length > 1 ? ok.length + "-leg parlay" : "Single bet") + " at " + price
+    + (ps.boost ? " with a " + Math.round(ps.boost*100) + "% profit boost" : "") + (ps.bonus ? " as a bonus bet" : "")
+    + ". Fair chance " + (p*100).toFixed(1) + "% (fair price " + fair + "). Expected result on $" + ps.stake + ": " + money2(v * ps.stake)
+    + (v > 0 ? ". Worth taking." : ". Loses money on average.")
+    + (sameGame ? " Same-game legs move together, so this fair chance is only rough, and books price same-game parlays their own way: enter the odds the book quotes." : "");
+}
+
 function rerender(){
   renderTrack();
   renderModel();
+  renderPromo();
   if (!lastEvents) return;
   var o = opts();
   var minEdge = o.minEdge; o.minEdge = -1;
