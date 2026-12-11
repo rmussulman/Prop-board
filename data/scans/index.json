@@ -158,5 +158,13 @@
   "home": "Sacramento Kings",
   "commence": "2026-12-11T03:10:00Z",
   "captured": "2026-12-11T02:02:22Z"
+ },
+ {
+  "id": "34ff61dda661c447d568b9cfa765c26d",
+  "sport": "basketball_nba",
+  "away": "Houston Rockets",
+  "home": "Los Angeles Clippers",
+  "commence": "2026-12-11T03:40:00Z",
+  "captured": "2026-12-11T02:30:25Z"
  }
 ]
