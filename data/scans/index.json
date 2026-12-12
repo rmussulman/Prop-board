@@ -166,5 +166,13 @@
   "home": "Los Angeles Clippers",
   "commence": "2026-12-11T03:40:00Z",
   "captured": "2026-12-11T02:30:25Z"
+ },
+ {
+  "id": "dbacd94b21acb42d8ed42a76ed0f7a73",
+  "sport": "basketball_nba",
+  "away": "San Antonio Spurs",
+  "home": "Boston Celtics",
+  "commence": "2026-12-12T01:10:00Z",
+  "captured": "2026-12-12T00:03:46Z"
  }
 ]
