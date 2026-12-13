@@ -254,5 +254,13 @@
   "home": "Oklahoma City Thunder",
   "commence": "2026-12-13T20:40:00Z",
   "captured": "2026-12-13T19:30:04Z"
+ },
+ {
+  "id": "da1f721bc9aa6db90dd73d1f7796417b",
+  "sport": "basketball_nba",
+  "away": "Detroit Pistons",
+  "home": "Indiana Pacers",
+  "commence": "2026-12-13T22:10:00Z",
+  "captured": "2026-12-13T21:02:28Z"
  }
 ]
