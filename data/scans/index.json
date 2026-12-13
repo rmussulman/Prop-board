@@ -206,5 +206,13 @@
   "home": "Cleveland Cavaliers",
   "commence": "2026-12-13T01:10:00Z",
   "captured": "2026-12-13T00:02:18Z"
+ },
+ {
+  "id": "107805571c077145074f4d64f1f3fc7d",
+  "sport": "basketball_nba",
+  "away": "New York Knicks",
+  "home": "Miami Heat",
+  "commence": "2026-12-13T01:40:00Z",
+  "captured": "2026-12-13T00:30:21Z"
  }
 ]
