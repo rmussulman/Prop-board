@@ -198,5 +198,13 @@
   "home": "Philadelphia 76ers",
   "commence": "2026-12-13T00:40:00Z",
   "captured": "2026-12-12T23:30:14Z"
+ },
+ {
+  "id": "85fb474afed9c2bc86f25ee774cce375",
+  "sport": "basketball_nba",
+  "away": "Golden State Warriors",
+  "home": "Cleveland Cavaliers",
+  "commence": "2026-12-13T01:10:00Z",
+  "captured": "2026-12-13T00:02:18Z"
  }
 ]
