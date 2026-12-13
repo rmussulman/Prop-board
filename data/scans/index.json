@@ -262,5 +262,13 @@
   "home": "Indiana Pacers",
   "commence": "2026-12-13T22:10:00Z",
   "captured": "2026-12-13T21:02:28Z"
+ },
+ {
+  "id": "668bd6ef9185b18eeb7e2c05a9e32f55",
+  "sport": "basketball_nba",
+  "away": "Houston Rockets",
+  "home": "Chicago Bulls",
+  "commence": "2026-12-13T23:10:00Z",
+  "captured": "2026-12-13T22:02:36Z"
  }
 ]
