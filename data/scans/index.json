@@ -286,5 +286,29 @@
   "home": "Sacramento Kings",
   "commence": "2026-12-14T02:10:00Z",
   "captured": "2026-12-14T01:02:02Z"
+ },
+ {
+  "id": "f4d948ed327d7ce30cc713731b47fee0",
+  "sport": "basketball_nba",
+  "away": "Brooklyn Nets",
+  "home": "Detroit Pistons",
+  "commence": "2026-12-15T00:10:00Z",
+  "captured": "2026-12-14T23:02:00Z"
+ },
+ {
+  "id": "a3ab4b705b9367f188a0e2d2d6f99258",
+  "sport": "basketball_nba",
+  "away": "Toronto Raptors",
+  "home": "Charlotte Hornets",
+  "commence": "2026-12-15T00:10:00Z",
+  "captured": "2026-12-14T23:02:00Z"
+ },
+ {
+  "id": "8c46b2e825f00219fbdec92b9216d252",
+  "sport": "basketball_nba",
+  "away": "Philadelphia 76ers",
+  "home": "Orlando Magic",
+  "commence": "2026-12-15T00:10:00Z",
+  "captured": "2026-12-14T23:02:01Z"
  }
 ]
