@@ -366,5 +366,13 @@
   "home": "Utah Jazz",
   "commence": "2026-12-15T02:10:00Z",
   "captured": "2026-12-15T01:02:32Z"
+ },
+ {
+  "id": "d14b3874b13c4a8222d11b881936eb0f",
+  "sport": "basketball_nba",
+  "away": "New Orleans Pelicans",
+  "home": "Los Angeles Lakers",
+  "commence": "2026-12-15T03:10:00Z",
+  "captured": "2026-12-15T02:02:42Z"
  }
 ]
