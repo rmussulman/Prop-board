@@ -374,5 +374,13 @@
   "home": "Los Angeles Lakers",
   "commence": "2026-12-15T03:10:00Z",
   "captured": "2026-12-15T02:02:42Z"
+ },
+ {
+  "id": "e57194a2289b9f9bbc6466242a468a0b",
+  "sport": "basketball_nba",
+  "away": "San Antonio Spurs",
+  "home": "Cleveland Cavaliers",
+  "commence": "2026-12-16T01:11:00Z",
+  "captured": "2026-12-16T00:02:59Z"
  }
 ]
