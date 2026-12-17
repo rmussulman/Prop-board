@@ -486,5 +486,13 @@
   "home": "Houston Rockets",
   "commence": "2026-12-17T01:40:00Z",
   "captured": "2026-12-17T00:32:36Z"
+ },
+ {
+  "id": "16f867fb5d297f5c60361395cdce6950",
+  "sport": "basketball_nba",
+  "away": "Los Angeles Lakers",
+  "home": "Minnesota Timberwolves",
+  "commence": "2026-12-17T02:41:00Z",
+  "captured": "2026-12-17T01:32:44Z"
  }
 ]
