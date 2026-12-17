@@ -494,5 +494,21 @@
   "home": "Minnesota Timberwolves",
   "commence": "2026-12-17T02:41:00Z",
   "captured": "2026-12-17T01:32:44Z"
+ },
+ {
+  "id": "bbac99a30df5c40cf51a325fe9bc2847",
+  "sport": "basketball_nba",
+  "away": "Dallas Mavericks",
+  "home": "Philadelphia 76ers",
+  "commence": "2026-12-18T00:10:00Z",
+  "captured": "2026-12-17T23:02:00Z"
+ },
+ {
+  "id": "e70266663a38061d0040939fdb73dfbf",
+  "sport": "basketball_nba",
+  "away": "Portland Trail Blazers",
+  "home": "Indiana Pacers",
+  "commence": "2026-12-18T00:10:00Z",
+  "captured": "2026-12-17T23:02:00Z"
  }
 ]
