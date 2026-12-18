@@ -542,5 +542,29 @@
   "home": "Washington Wizards",
   "commence": "2026-12-19T00:10:00Z",
   "captured": "2026-12-18T23:02:01Z"
+ },
+ {
+  "id": "f8d1f260b9ff6b176b16106428da0105",
+  "sport": "basketball_nba",
+  "away": "Utah Jazz",
+  "home": "Boston Celtics",
+  "commence": "2026-12-19T00:40:00Z",
+  "captured": "2026-12-18T23:30:04Z"
+ },
+ {
+  "id": "43cc55052c7a57745a18e19876ab6a5c",
+  "sport": "basketball_nba",
+  "away": "Orlando Magic",
+  "home": "Brooklyn Nets",
+  "commence": "2026-12-19T00:40:00Z",
+  "captured": "2026-12-18T23:30:05Z"
+ },
+ {
+  "id": "99a611bb567a29c81d1817f281674209",
+  "sport": "basketball_nba",
+  "away": "Cleveland Cavaliers",
+  "home": "Detroit Pistons",
+  "commence": "2026-12-19T00:40:00Z",
+  "captured": "2026-12-18T23:30:05Z"
  }
 ]
