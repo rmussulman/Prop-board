@@ -614,5 +614,13 @@
   "home": "New Orleans Pelicans",
   "commence": "2026-12-19T01:10:00Z",
   "captured": "2026-12-19T00:02:27Z"
+ },
+ {
+  "id": "6fd275fee7cbf5509870e05b57267375",
+  "sport": "basketball_nba",
+  "away": "Portland Trail Blazers",
+  "home": "Charlotte Hornets",
+  "commence": "2026-12-19T23:10:00Z",
+  "captured": "2026-12-19T22:01:59Z"
  }
 ]
