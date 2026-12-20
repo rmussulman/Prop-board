@@ -646,5 +646,13 @@
   "home": "Denver Nuggets",
   "commence": "2026-12-20T02:10:00Z",
   "captured": "2026-12-20T01:02:14Z"
+ },
+ {
+  "id": "fc1961ecd80ca6764043b43bd20d2888",
+  "sport": "basketball_nba",
+  "away": "Washington Wizards",
+  "home": "Brooklyn Nets",
+  "commence": "2026-12-20T20:10:00Z",
+  "captured": "2026-12-20T19:02:28Z"
  }
 ]
