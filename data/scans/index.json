@@ -638,5 +638,13 @@
   "home": "Dallas Mavericks",
   "commence": "2026-12-20T01:10:00Z",
   "captured": "2026-12-20T00:02:10Z"
+ },
+ {
+  "id": "8da3d43eeaf0f9bfd42607bad6dd5899",
+  "sport": "basketball_nba",
+  "away": "Los Angeles Lakers",
+  "home": "Denver Nuggets",
+  "commence": "2026-12-20T02:10:00Z",
+  "captured": "2026-12-20T01:02:14Z"
  }
 ]
