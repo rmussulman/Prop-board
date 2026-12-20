@@ -686,5 +686,21 @@
   "home": "Miami Heat",
   "commence": "2026-12-20T23:10:00Z",
   "captured": "2026-12-20T22:01:59Z"
+ },
+ {
+  "id": "f619028bc3348673fa24593a827e1b4f",
+  "sport": "basketball_nba",
+  "away": "Oklahoma City Thunder",
+  "home": "Atlanta Hawks",
+  "commence": "2026-12-21T00:10:00Z",
+  "captured": "2026-12-20T23:02:05Z"
+ },
+ {
+  "id": "7368856be3f6d4491e4926d982f05ff8",
+  "sport": "basketball_nba",
+  "away": "San Antonio Spurs",
+  "home": "New Orleans Pelicans",
+  "commence": "2026-12-21T00:10:00Z",
+  "captured": "2026-12-20T23:02:05Z"
  }
 ]
