@@ -630,5 +630,13 @@
   "home": "Atlanta Hawks",
   "commence": "2026-12-20T00:10:00Z",
   "captured": "2026-12-19T23:02:05Z"
+ },
+ {
+  "id": "eda6e3b9d9b1bbf5672382761b9196bf",
+  "sport": "basketball_nba",
+  "away": "Chicago Bulls",
+  "home": "Dallas Mavericks",
+  "commence": "2026-12-20T01:10:00Z",
+  "captured": "2026-12-20T00:02:10Z"
  }
 ]
