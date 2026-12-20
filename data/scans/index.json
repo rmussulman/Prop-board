@@ -670,5 +670,21 @@
   "home": "Memphis Grizzlies",
   "commence": "2026-12-20T21:10:00Z",
   "captured": "2026-12-20T20:02:33Z"
+ },
+ {
+  "id": "63710a92da97008a76f8505525594146",
+  "sport": "basketball_nba",
+  "away": "Utah Jazz",
+  "home": "Cleveland Cavaliers",
+  "commence": "2026-12-20T23:10:00Z",
+  "captured": "2026-12-20T22:01:59Z"
+ },
+ {
+  "id": "4d243c3c96b31d13fc381239e6cec042",
+  "sport": "basketball_nba",
+  "away": "Sacramento Kings",
+  "home": "Miami Heat",
+  "commence": "2026-12-20T23:10:00Z",
+  "captured": "2026-12-20T22:01:59Z"
  }
 ]
