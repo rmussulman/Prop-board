@@ -726,5 +726,29 @@
   "home": "Los Angeles Clippers",
   "commence": "2026-12-21T03:10:00Z",
   "captured": "2026-12-21T02:02:02Z"
+ },
+ {
+  "id": "dd9fa39a6ba8816678764ec93ef67b8b",
+  "sport": "basketball_nba",
+  "away": "Philadelphia 76ers",
+  "home": "Charlotte Hornets",
+  "commence": "2026-12-22T00:10:00Z",
+  "captured": "2026-12-21T23:01:59Z"
+ },
+ {
+  "id": "f8ea204f50d5bb3fef7bea4eed6acd37",
+  "sport": "basketball_nba",
+  "away": "New York Knicks",
+  "home": "Cleveland Cavaliers",
+  "commence": "2026-12-22T00:10:00Z",
+  "captured": "2026-12-21T23:02:00Z"
+ },
+ {
+  "id": "cb8922b3ac0e004b0dbf29e5bf98509e",
+  "sport": "basketball_nba",
+  "away": "Sacramento Kings",
+  "home": "Orlando Magic",
+  "commence": "2026-12-22T00:10:00Z",
+  "captured": "2026-12-21T23:02:01Z"
  }
 ]
