@@ -798,5 +798,13 @@
   "home": "Los Angeles Lakers",
   "commence": "2026-12-22T03:10:00Z",
   "captured": "2026-12-22T02:02:00Z"
+ },
+ {
+  "id": "9536629c7d2edf902f2dd7eac0729c35",
+  "sport": "basketball_nba",
+  "away": "Denver Nuggets",
+  "home": "Los Angeles Clippers",
+  "commence": "2026-12-22T03:40:00Z",
+  "captured": "2026-12-22T02:30:03Z"
  }
 ]
