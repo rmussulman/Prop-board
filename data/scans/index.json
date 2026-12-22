@@ -790,5 +790,13 @@
   "home": "Minnesota Timberwolves",
   "commence": "2026-12-22T01:10:00Z",
   "captured": "2026-12-22T00:02:09Z"
+ },
+ {
+  "id": "483be8704eeb3002663fd426b539bc84",
+  "sport": "basketball_nba",
+  "away": "Indiana Pacers",
+  "home": "Los Angeles Lakers",
+  "commence": "2026-12-22T03:10:00Z",
+  "captured": "2026-12-22T02:02:00Z"
  }
 ]
