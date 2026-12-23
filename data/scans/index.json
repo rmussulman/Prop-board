@@ -814,5 +814,13 @@
   "home": "Washington Wizards",
   "commence": "2026-12-23T00:10:00Z",
   "captured": "2026-12-22T23:02:34Z"
+ },
+ {
+  "id": "e7cb4b3b5396a6dc9d3a7a3507fde0c9",
+  "sport": "basketball_nba",
+  "away": "Detroit Pistons",
+  "home": "Oklahoma City Thunder",
+  "commence": "2026-12-23T01:10:00Z",
+  "captured": "2026-12-23T00:02:40Z"
  }
 ]
