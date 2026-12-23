@@ -830,5 +830,29 @@
   "home": "Golden State Warriors",
   "commence": "2026-12-23T03:40:00Z",
   "captured": "2026-12-23T02:31:18Z"
+ },
+ {
+  "id": "27f9cdb61e3a6efa81053e42f017fbf4",
+  "sport": "basketball_nba",
+  "away": "Detroit Pistons",
+  "home": "Atlanta Hawks",
+  "commence": "2026-12-24T00:10:00Z",
+  "captured": "2026-12-23T23:00:30Z"
+ },
+ {
+  "id": "338167cb668384462a7a143b13009b8f",
+  "sport": "basketball_nba",
+  "away": "Charlotte Hornets",
+  "home": "Orlando Magic",
+  "commence": "2026-12-24T00:10:00Z",
+  "captured": "2026-12-23T23:00:31Z"
+ },
+ {
+  "id": "eb98535bebbe883e46240dc1f45a5edb",
+  "sport": "basketball_nba",
+  "away": "Cleveland Cavaliers",
+  "home": "Washington Wizards",
+  "commence": "2026-12-24T00:10:00Z",
+  "captured": "2026-12-23T23:00:31Z"
  }
 ]
