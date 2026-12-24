@@ -926,5 +926,21 @@
   "home": "Phoenix Suns",
   "commence": "2026-12-24T02:10:00Z",
   "captured": "2026-12-24T01:01:13Z"
+ },
+ {
+  "id": "7ad4333a30fe80a84de777d5dd36bf15",
+  "sport": "basketball_nba",
+  "away": "Dallas Mavericks",
+  "home": "Sacramento Kings",
+  "commence": "2026-12-24T03:10:00Z",
+  "captured": "2026-12-24T02:01:15Z"
+ },
+ {
+  "id": "1331ce0cfba4f97459eee111124cdf66",
+  "sport": "basketball_nba",
+  "away": "Denver Nuggets",
+  "home": "Los Angeles Lakers",
+  "commence": "2026-12-24T03:10:00Z",
+  "captured": "2026-12-24T02:01:16Z"
  }
 ]
