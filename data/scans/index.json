@@ -950,5 +950,13 @@
   "home": "Los Angeles Clippers",
   "commence": "2026-12-24T03:40:00Z",
   "captured": "2026-12-24T02:33:18Z"
+ },
+ {
+  "id": "a6555e8b7252dfb32f1817fc8c59ad83",
+  "sport": "basketball_nba",
+  "away": "San Antonio Spurs",
+  "home": "New York Knicks",
+  "commence": "2026-12-25T17:00:00Z",
+  "captured": "2026-12-25T15:51:22Z"
  }
 ]
