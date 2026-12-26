@@ -1006,5 +1006,13 @@
   "home": "Atlanta Hawks",
   "commence": "2026-12-26T20:40:00Z",
   "captured": "2026-12-26T19:31:53Z"
+ },
+ {
+  "id": "6d44f442ccd625d5aa74066003030039",
+  "sport": "basketball_nba",
+  "away": "Indiana Pacers",
+  "home": "Utah Jazz",
+  "commence": "2026-12-26T22:10:00Z",
+  "captured": "2026-12-26T21:00:02Z"
  }
 ]
