@@ -982,5 +982,13 @@
   "home": "Minnesota Timberwolves",
   "commence": "2026-12-26T01:10:00Z",
   "captured": "2026-12-26T00:02:18Z"
+ },
+ {
+  "id": "85a2379bc49135f2759709e55af0c4c6",
+  "sport": "basketball_nba",
+  "away": "Denver Nuggets",
+  "home": "Golden State Warriors",
+  "commence": "2026-12-26T03:40:00Z",
+  "captured": "2026-12-26T02:30:30Z"
  }
 ]
