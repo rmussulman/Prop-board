@@ -990,5 +990,13 @@
   "home": "Golden State Warriors",
   "commence": "2026-12-26T03:40:00Z",
   "captured": "2026-12-26T02:30:30Z"
+ },
+ {
+  "id": "de67d90d643a0a3e7b6c41da95a1a0a5",
+  "sport": "basketball_nba",
+  "away": "Portland Trail Blazers",
+  "home": "Washington Wizards",
+  "commence": "2026-12-26T18:10:00Z",
+  "captured": "2026-12-26T17:03:44Z"
  }
 ]
