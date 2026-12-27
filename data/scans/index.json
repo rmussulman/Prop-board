@@ -1030,5 +1030,21 @@
   "home": "Orlando Magic",
   "commence": "2026-12-27T00:10:00Z",
   "captured": "2026-12-26T23:00:26Z"
+ },
+ {
+  "id": "3301eda55963f5f3b07831c63daf38c8",
+  "sport": "basketball_nba",
+  "away": "Detroit Pistons",
+  "home": "Chicago Bulls",
+  "commence": "2026-12-27T01:10:00Z",
+  "captured": "2026-12-27T00:00:32Z"
+ },
+ {
+  "id": "c93e7c4124dedbbbdae8c014f49b46ce",
+  "sport": "basketball_nba",
+  "away": "Phoenix Suns",
+  "home": "Dallas Mavericks",
+  "commence": "2026-12-27T01:10:00Z",
+  "captured": "2026-12-27T00:00:33Z"
  }
 ]
