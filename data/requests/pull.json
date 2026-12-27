@@ -1,1 +1,1 @@
-{"mode": "balance"}
+{"mode": "pull", "hours": 24, "max_credits": 10, "reserve": 1000, "id": "test-1"}
