@@ -1102,5 +1102,21 @@
   "home": "Sacramento Kings",
   "commence": "2026-12-27T23:10:00Z",
   "captured": "2026-12-27T22:00:24Z"
+ },
+ {
+  "id": "f6dae664b09deb354075b57032fdf18c",
+  "sport": "basketball_nba",
+  "away": "Atlanta Hawks",
+  "home": "San Antonio Spurs",
+  "commence": "2026-12-28T00:10:00Z",
+  "captured": "2026-12-27T23:00:28Z"
+ },
+ {
+  "id": "c15b99332759d26013dbcfb249f371cb",
+  "sport": "basketball_nba",
+  "away": "Portland Trail Blazers",
+  "home": "Detroit Pistons",
+  "commence": "2026-12-28T00:10:00Z",
+  "captured": "2026-12-27T23:00:29Z"
  }
 ]
