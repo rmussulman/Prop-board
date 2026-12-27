@@ -1062,5 +1062,45 @@
   "home": "Houston Rockets",
   "commence": "2026-12-27T20:40:00Z",
   "captured": "2026-12-27T19:32:00Z"
+ },
+ {
+  "id": "0bc6f06ce733090aebc162502efa0d7d",
+  "sport": "basketball_nba",
+  "away": "Brooklyn Nets",
+  "home": "New York Knicks",
+  "commence": "2026-12-27T23:10:00Z",
+  "captured": "2026-12-27T22:00:22Z"
+ },
+ {
+  "id": "6096ed1bf26268622d4bc6f3da0f0c7d",
+  "sport": "basketball_nba",
+  "away": "Charlotte Hornets",
+  "home": "Miami Heat",
+  "commence": "2026-12-27T23:10:00Z",
+  "captured": "2026-12-27T22:00:22Z"
+ },
+ {
+  "id": "c5c7e995033853dc33d3f59eec77f0d5",
+  "sport": "basketball_nba",
+  "away": "Washington Wizards",
+  "home": "Cleveland Cavaliers",
+  "commence": "2026-12-27T23:10:00Z",
+  "captured": "2026-12-27T22:00:23Z"
+ },
+ {
+  "id": "5629844b64f516e3ac845e724ab277ff",
+  "sport": "basketball_nba",
+  "away": "Milwaukee Bucks",
+  "home": "Orlando Magic",
+  "commence": "2026-12-27T23:10:00Z",
+  "captured": "2026-12-27T22:00:23Z"
+ },
+ {
+  "id": "c9278850beae8cad061017701480f1cd",
+  "sport": "basketball_nba",
+  "away": "Utah Jazz",
+  "home": "Sacramento Kings",
+  "commence": "2026-12-27T23:10:00Z",
+  "captured": "2026-12-27T22:00:24Z"
  }
 ]
