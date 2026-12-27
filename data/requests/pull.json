@@ -1,1 +1,1 @@
-{"mode": "pull", "hours": 24, "max_credits": 10, "reserve": 1000, "id": "test-1"}
+{"mode": "pull", "hours": 24, "max_credits": 110, "reserve": 1000, "teams": ["Knicks","Heat","Cavaliers","Magic","Kings","Spurs","Pistons","Nuggets","Warriors","Clippers","Lakers"], "id": "2026-12-27T07:55Z"}
