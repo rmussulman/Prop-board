@@ -1046,5 +1046,13 @@
   "home": "Dallas Mavericks",
   "commence": "2026-12-27T01:10:00Z",
   "captured": "2026-12-27T00:00:33Z"
+ },
+ {
+  "id": "ab2c8ee57af001c27ae4db05e15e3b00",
+  "sport": "basketball_nba",
+  "away": "Memphis Grizzlies",
+  "home": "Los Angeles Clippers",
+  "commence": "2026-12-27T03:40:00Z",
+  "captured": "2026-12-27T02:32:47Z"
  }
 ]
