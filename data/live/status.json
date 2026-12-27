@@ -1,58 +1,54 @@
 {
  "mode": "pull",
- "at": "2026-12-27T05:21:03Z",
- "credits_before": 3409,
+ "at": "2026-12-27T07:54:37Z",
+ "credits_before": 3399,
  "pulled": [
   {
-   "game": "Oklahoma City Thunder at Houston Rockets",
-   "prices": 2430
+   "game": "Brooklyn Nets at New York Knicks",
+   "prices": 1570
+  },
+  {
+   "game": "Charlotte Hornets at Miami Heat",
+   "prices": 1157
+  },
+  {
+   "game": "Washington Wizards at Cleveland Cavaliers",
+   "prices": 207
+  },
+  {
+   "game": "Milwaukee Bucks at Orlando Magic",
+   "prices": 271
+  },
+  {
+   "game": "Utah Jazz at Sacramento Kings",
+   "prices": 374
+  },
+  {
+   "game": "Atlanta Hawks at San Antonio Spurs",
+   "prices": 2357
+  },
+  {
+   "game": "Portland Trail Blazers at Detroit Pistons",
+   "prices": 252
+  },
+  {
+   "game": "Indiana Pacers at Denver Nuggets",
+   "prices": 2921
+  },
+  {
+   "game": "Minnesota Timberwolves at Golden State Warriors",
+   "prices": 2640
+  },
+  {
+   "game": "Memphis Grizzlies at Los Angeles Lakers",
+   "prices": 2328
   }
  ],
  "skipped": [
   {
-   "game": "Brooklyn Nets at New York Knicks",
-   "why": "spending limit"
-  },
-  {
-   "game": "Charlotte Hornets at Miami Heat",
-   "why": "spending limit"
-  },
-  {
-   "game": "Washington Wizards at Cleveland Cavaliers",
-   "why": "spending limit"
-  },
-  {
-   "game": "Milwaukee Bucks at Orlando Magic",
-   "why": "spending limit"
-  },
-  {
-   "game": "Utah Jazz at Sacramento Kings",
-   "why": "spending limit"
-  },
-  {
-   "game": "Atlanta Hawks at San Antonio Spurs",
-   "why": "spending limit"
-  },
-  {
-   "game": "Portland Trail Blazers at Detroit Pistons",
-   "why": "spending limit"
-  },
-  {
-   "game": "Indiana Pacers at Denver Nuggets",
-   "why": "spending limit"
-  },
-  {
-   "game": "Minnesota Timberwolves at Golden State Warriors",
-   "why": "spending limit"
-  },
-  {
    "game": "Philadelphia 76ers at Los Angeles Clippers",
-   "why": "spending limit"
-  },
-  {
-   "game": "Memphis Grizzlies at Los Angeles Lakers",
-   "why": "spending limit"
+   "why": "no props posted yet"
   }
  ],
- "credits_left": 3399
+ "credits_left": 3304
 }
