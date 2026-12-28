@@ -1,54 +1,25 @@
 {
  "mode": "pull",
- "at": "2026-12-27T07:54:37Z",
- "credits_before": 3399,
+ "at": "2026-12-28T00:25:33Z",
+ "credits_before": 3202,
  "pulled": [
   {
-   "game": "Brooklyn Nets at New York Knicks",
-   "prices": 1570
-  },
-  {
-   "game": "Charlotte Hornets at Miami Heat",
-   "prices": 1157
-  },
-  {
-   "game": "Washington Wizards at Cleveland Cavaliers",
-   "prices": 207
-  },
-  {
-   "game": "Milwaukee Bucks at Orlando Magic",
-   "prices": 271
-  },
-  {
-   "game": "Utah Jazz at Sacramento Kings",
-   "prices": 374
-  },
-  {
-   "game": "Atlanta Hawks at San Antonio Spurs",
-   "prices": 2357
-  },
-  {
-   "game": "Portland Trail Blazers at Detroit Pistons",
-   "prices": 252
-  },
-  {
    "game": "Indiana Pacers at Denver Nuggets",
-   "prices": 2921
+   "prices": 3601
   },
   {
    "game": "Minnesota Timberwolves at Golden State Warriors",
-   "prices": 2640
+   "prices": 3510
+  },
+  {
+   "game": "Philadelphia 76ers at Los Angeles Clippers",
+   "prices": 2609
   },
   {
    "game": "Memphis Grizzlies at Los Angeles Lakers",
-   "prices": 2328
+   "prices": 3024
   }
  ],
- "skipped": [
-  {
-   "game": "Philadelphia 76ers at Los Angeles Clippers",
-   "why": "no props posted yet"
-  }
- ],
- "credits_left": 3304
+ "skipped": [],
+ "credits_left": 3162
 }
