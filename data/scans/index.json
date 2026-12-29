@@ -1174,5 +1174,13 @@
   "home": "Phoenix Suns",
   "commence": "2026-12-29T02:10:00Z",
   "captured": "2026-12-29T01:02:47Z"
+ },
+ {
+  "id": "0089ab0a60332be8537d525b8b1f2d65",
+  "sport": "basketball_nba",
+  "away": "Minnesota Timberwolves",
+  "home": "Denver Nuggets",
+  "commence": "2026-12-29T03:40:00Z",
+  "captured": "2026-12-29T02:30:54Z"
  }
 ]
