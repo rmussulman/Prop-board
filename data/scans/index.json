@@ -1182,5 +1182,29 @@
   "home": "Denver Nuggets",
   "commence": "2026-12-29T03:40:00Z",
   "captured": "2026-12-29T02:30:54Z"
+ },
+ {
+  "id": "4e44986e2a5932d1265491ca01915564",
+  "sport": "basketball_nba",
+  "away": "Chicago Bulls",
+  "home": "Atlanta Hawks",
+  "commence": "2026-12-30T00:10:00Z",
+  "captured": "2026-12-29T23:00:38Z"
+ },
+ {
+  "id": "e8c2d04da871e5407475648c46072552",
+  "sport": "basketball_nba",
+  "away": "Orlando Magic",
+  "home": "Charlotte Hornets",
+  "commence": "2026-12-30T00:10:00Z",
+  "captured": "2026-12-29T23:00:39Z"
+ },
+ {
+  "id": "0282962cfa784857a9b7ca32edb5a172",
+  "sport": "basketball_nba",
+  "away": "Los Angeles Clippers",
+  "home": "Indiana Pacers",
+  "commence": "2026-12-30T00:10:00Z",
+  "captured": "2026-12-29T23:00:39Z"
  }
 ]
