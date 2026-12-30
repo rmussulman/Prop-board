@@ -1230,5 +1230,21 @@
   "home": "Oklahoma City Thunder",
   "commence": "2026-12-30T01:10:00Z",
   "captured": "2026-12-30T00:00:45Z"
+ },
+ {
+  "id": "aac71b496263ce2637259cbac589d7bd",
+  "sport": "basketball_nba",
+  "away": "Brooklyn Nets",
+  "home": "Portland Trail Blazers",
+  "commence": "2026-12-30T03:10:00Z",
+  "captured": "2026-12-30T02:02:00Z"
+ },
+ {
+  "id": "c8bd3a929fd86a39fe412323fdc811af",
+  "sport": "basketball_nba",
+  "away": "Philadelphia 76ers",
+  "home": "Sacramento Kings",
+  "commence": "2026-12-30T03:10:00Z",
+  "captured": "2026-12-30T02:02:01Z"
  }
 ]
