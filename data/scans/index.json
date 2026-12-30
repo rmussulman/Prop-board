@@ -1206,5 +1206,29 @@
   "home": "Indiana Pacers",
   "commence": "2026-12-30T00:10:00Z",
   "captured": "2026-12-29T23:00:39Z"
+ },
+ {
+  "id": "b219621a6cfcc507d0aaf8290c2600e0",
+  "sport": "basketball_nba",
+  "away": "Miami Heat",
+  "home": "Dallas Mavericks",
+  "commence": "2026-12-30T01:10:00Z",
+  "captured": "2026-12-30T00:00:44Z"
+ },
+ {
+  "id": "0fbfb5212bfa372cab98c23f8177d015",
+  "sport": "basketball_nba",
+  "away": "San Antonio Spurs",
+  "home": "Memphis Grizzlies",
+  "commence": "2026-12-30T01:10:00Z",
+  "captured": "2026-12-30T00:00:45Z"
+ },
+ {
+  "id": "0e023bf1f7ff2a61820cef4bd15c82ba",
+  "sport": "basketball_nba",
+  "away": "Milwaukee Bucks",
+  "home": "Oklahoma City Thunder",
+  "commence": "2026-12-30T01:10:00Z",
+  "captured": "2026-12-30T00:00:45Z"
  }
 ]
