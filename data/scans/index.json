@@ -1270,5 +1270,13 @@
   "home": "Toronto Raptors",
   "commence": "2026-12-31T00:40:00Z",
   "captured": "2026-12-30T23:31:47Z"
+ },
+ {
+  "id": "79a6bc9f88e9fe5c3bd2da5b741ff0b6",
+  "sport": "basketball_nba",
+  "away": "Boston Celtics",
+  "home": "Chicago Bulls",
+  "commence": "2026-12-31T01:10:00Z",
+  "captured": "2026-12-31T00:00:07Z"
  }
 ]
