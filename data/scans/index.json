@@ -1342,5 +1342,13 @@
   "home": "Minnesota Timberwolves",
   "commence": "2026-12-31T21:10:00Z",
   "captured": "2026-12-31T20:02:07Z"
+ },
+ {
+  "id": "b7ccf8b2dade04b0ca055b43a1591b9b",
+  "sport": "basketball_nba",
+  "away": "Brooklyn Nets",
+  "home": "Sacramento Kings",
+  "commence": "2026-12-31T23:10:00Z",
+  "captured": "2026-12-31T22:01:59Z"
  }
 ]
