@@ -1382,5 +1382,21 @@
   "home": "Washington Wizards",
   "commence": "2027-01-01T22:10:00Z",
   "captured": "2027-01-01T21:02:00Z"
+ },
+ {
+  "id": "fd7f1e2627194d4c3aac56e52b2313f2",
+  "sport": "basketball_nba",
+  "away": "Orlando Magic",
+  "home": "Detroit Pistons",
+  "commence": "2027-01-02T00:40:00Z",
+  "captured": "2027-01-01T23:30:06Z"
+ },
+ {
+  "id": "4bf3ad85e25b0ca7e0a5a6931312fc6c",
+  "sport": "basketball_nba",
+  "away": "Los Angeles Clippers",
+  "home": "Toronto Raptors",
+  "commence": "2027-01-02T00:40:00Z",
+  "captured": "2027-01-01T23:30:07Z"
  }
 ]
