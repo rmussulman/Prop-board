@@ -1350,5 +1350,21 @@
   "home": "Sacramento Kings",
   "commence": "2026-12-31T23:10:00Z",
   "captured": "2026-12-31T22:01:59Z"
+ },
+ {
+  "id": "676fea61db81a60da331758e3f6c434b",
+  "sport": "basketball_nba",
+  "away": "Los Angeles Lakers",
+  "home": "New Orleans Pelicans",
+  "commence": "2027-01-01T01:10:00Z",
+  "captured": "2027-01-01T00:02:02Z"
+ },
+ {
+  "id": "8d621fd7ab8d2863f8d1423ea8953741",
+  "sport": "basketball_nba",
+  "away": "Miami Heat",
+  "home": "Oklahoma City Thunder",
+  "commence": "2027-01-01T01:10:00Z",
+  "captured": "2027-01-01T00:02:02Z"
  }
 ]
