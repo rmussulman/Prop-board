@@ -1,21 +1,33 @@
 {
  "mode": "pull",
- "at": "2026-12-30T02:13:52Z",
- "credits_before": 2948,
+ "at": "2027-01-01T21:52:47Z",
+ "credits_before": 19958,
  "pulled": [
   {
-   "game": "Brooklyn Nets at Portland Trail Blazers",
-   "prices": 4304
+   "game": "San Antonio Spurs at Washington Wizards",
+   "prices": 3553
   },
   {
-   "game": "Philadelphia 76ers at Sacramento Kings",
-   "prices": 3387
+   "game": "Orlando Magic at Detroit Pistons",
+   "prices": 4170
   },
   {
-   "game": "Houston Rockets at Los Angeles Lakers",
-   "prices": 3570
+   "game": "Los Angeles Clippers at Toronto Raptors",
+   "prices": 3189
+  },
+  {
+   "game": "Philadelphia 76ers at Milwaukee Bucks",
+   "prices": 3370
+  },
+  {
+   "game": "Dallas Mavericks at Houston Rockets",
+   "prices": 3479
+  },
+  {
+   "game": "Boston Celtics at Utah Jazz",
+   "prices": 4186
   }
  ],
  "skipped": [],
- "credits_left": 2918
+ "credits_left": 19898
 }
